@@ -1,0 +1,741 @@
+<script>
+  /**
+   * script.js (เก็บในไฟล์ script.html)
+   * ฟังก์ชัน JavaScript กลางฝั่ง Client ที่ใช้ร่วมกันทุกหน้าในระบบ
+   * ประกอบด้วย:
+   * - การจัดการ Session Token (เก็บใน sessionStorage ของ browser)
+   * - Wrapper สำหรับเรียก google.script.run แบบ Promise
+   * - ฟังก์ชันแสดง Loading Overlay
+   * - ฟังก์ชันแสดง Toast Notification
+   * - ฟังก์ชัน Format ตัวเลข/วันที่ฝั่ง Client
+   * - ฟังก์ชัน Navigation ระหว่างหน้า
+   */
+
+  // ==================== SESSION TOKEN MANAGEMENT ====================
+  // Prefer localStorage because Apps Script changes iframe instances whenever
+  // the page changes; sessionStorage can disappear on mobile browsers.
+
+  /**
+   * ตรวจสอบว่า sessionStorage ใช้งานได้จริงหรือไม่
+   * (บาง browser ใน iframe ของ GAS จะ throw error หรือ silently fail)
+   */
+  function storageAvailable_(storage) {
+    try {
+      const testKey = '__sims_storage_test__';
+      storage.setItem(testKey, '1');
+      const ok = storage.getItem(testKey) === '1';
+      storage.removeItem(testKey);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  const _clientStorage = storageAvailable_(localStorage) ? localStorage
+    : (storageAvailable_(sessionStorage) ? sessionStorage : null);
+
+  // ---- Cookie helpers (fallback) ----
+
+  function _setCookie(name, value, minutes) {
+    const expires = new Date(Date.now() + minutes * 60000).toUTCString();
+    document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + expires + '; path=/; SameSite=None; Secure';
+  }
+
+  function _getCookie(name) {
+    const match = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+
+  function _deleteCookie(name) {
+    document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=None; Secure';
+  }
+
+  // ---- Unified API ----
+
+  /**
+   * บันทึก Session Token ลง sessionStorage หรือ Cookie (fallback)
+   * @param {string} token - Session token ที่ได้จากการ login
+   * @param {Object} userInfo - ข้อมูลผู้ใช้ { userId, username, fullName, role, permissions }
+   */
+  function saveClientSession(token, userInfo) {
+    const userJson = JSON.stringify(userInfo);
+    if (_clientStorage) {
+      _clientStorage.setItem('simsToken', token);
+      _clientStorage.setItem('simsUser', userJson);
+    } else {
+      // Cookie fallback — หมดอายุ 6 ชม. (เท่ากับ session ฝั่ง server)
+      _setCookie('simsToken', token, 360);
+      _setCookie('simsUser', userJson, 360);
+    }
+  }
+
+  function restoreInitialSession_() {
+    const session = window.__INITIAL_SESSION__;
+    if (!session || !session.token) return;
+    saveClientSession(session.token, {
+      userId: session.userId,
+      username: session.username,
+      fullName: session.fullName,
+      role: session.role,
+      permissions: session.permissions || {}
+    });
+    // Do not leave a reusable credential object available to later scripts.
+    delete window.__INITIAL_SESSION__;
+  }
+
+  restoreInitialSession_();
+
+  /**
+   * ดึง Session Token ปัจจุบัน
+   * @return {string|null} Token หรือ null ถ้าไม่มี
+   */
+  function getClientToken() {
+    return _clientStorage ? _clientStorage.getItem('simsToken') : _getCookie('simsToken');
+  }
+
+  /**
+   * ดึงข้อมูลผู้ใช้ปัจจุบัน
+   * @return {Object|null} ข้อมูลผู้ใช้ หรือ null ถ้าไม่มี
+   */
+  function getClientUser() {
+    let raw;
+    raw = _clientStorage ? _clientStorage.getItem('simsUser') : _getCookie('simsUser');
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+
+  /**
+   * ล้าง Session ออกจากเบราว์เซอร์ (ใช้ตอน Logout)
+   */
+  function clearClientSession() {
+    if (_clientStorage) {
+      _clientStorage.removeItem('simsToken');
+      _clientStorage.removeItem('simsUser');
+    }
+    // ลบ cookie ด้วยเสมอ เผื่อมีค้างจาก fallback
+    _deleteCookie('simsToken');
+    _deleteCookie('simsUser');
+  }
+
+  /**
+   * ตรวจสอบว่ามี Token ในเบราว์เซอร์หรือไม่ ถ้าไม่มีให้เด้งกลับไปหน้า login
+   * เรียกใช้ที่ต้นไฟล์ของทุกหน้า (ยกเว้น login.html)
+   */
+  function guardPageAccess() {
+    const token = getClientToken();
+    if (!token) {
+      redirectToPage('login');
+      return false;
+    }
+    setupInactivityListener();
+    return true;
+  }
+
+  // ==================== INACTIVITY TIMEOUT ====================
+  const INACTIVITY_TIMEOUT_MS = 60 * 60 * 1000; // 60 minutes
+  let inactivityTimer = null;
+
+  function resetInactivityTimer() {
+    clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(() => {
+      alert('เซสชันหมดอายุเนื่องจากไม่มีการใช้งาน กรุณาเข้าสู่ระบบใหม่');
+      handleLogout();
+    }, INACTIVITY_TIMEOUT_MS);
+  }
+
+  function setupInactivityListener() {
+    window.addEventListener('mousemove', resetInactivityTimer);
+    window.addEventListener('keypress', resetInactivityTimer);
+    window.addEventListener('scroll', resetInactivityTimer);
+    window.addEventListener('click', resetInactivityTimer);
+    resetInactivityTimer();
+  }
+
+  // ==================== GOOGLE SCRIPT RUN WRAPPER (PROMISE-BASED) ====================
+
+  /**
+   * เรียกฟังก์ชันฝั่ง Server (Apps Script) แบบ Promise เพื่อให้ใช้ async/await ได้
+   * @param {string} functionName - ชื่อฟังก์ชันใน .gs ที่ต้องการเรียก
+   * @param {...*} args - พารามิเตอร์ที่จะส่งไปยังฟังก์ชันนั้น
+   * @return {Promise<*>} ผลลัพธ์ที่ฟังก์ชันฝั่ง Server ส่งกลับมา
+   */
+  function serverCall(functionName, ...args) {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(result => {
+          if (functionName === 'validateSession' && result && result.success && result.data) {
+            saveClientSession(args[0], result.data);
+            applyRoleBasedMenu();
+          }
+          resolve(result);
+        })
+        .withFailureHandler(error => reject(error))
+      [functionName](...args);
+    });
+  }
+
+  // ==================== REUSABLE SKELETON HELPERS ====================
+
+  /**
+   * สร้าง Element HTML String สำหรับ Skeleton พื้นฐาน
+   * @param {string|number} width - ความกว้าง เช่น '100%', '80px'
+   * @param {string|number} height - ความสูง เช่น '16px', 20
+   * @param {string} className - Class เพิ่มเติม
+   * @return {string} HTML String
+   */
+  function createSkeleton(width = '100%', height = '16px', className = '') {
+    const w = typeof width === 'number' ? width + 'px' : width;
+    const h = typeof height === 'number' ? height + 'px' : height;
+    return `<span class="skeleton-bone ${className}" style="width: ${w}; height: ${h};"></span>`;
+  }
+
+  /**
+   * สร้าง HTML String สำหรับ Skeleton ของแถวและคอลัมน์ในตาราง
+   * @param {number} rows - จำนวนแถว Skeleton
+   * @param {number} columns - จำนวนคอลัมน์ในตาราง
+   * @return {string} HTML String ของ <tr>...</tr>
+   */
+  function createTableSkeleton(rows = 5, columns = 4) {
+    let html = '';
+    const widths = ['70%', '85%', '60%', '90%', '75%', '65%', '80%'];
+    for (let r = 0; r < rows; r++) {
+      html += '<tr>';
+      for (let c = 0; c < columns; c++) {
+        const w = widths[(r + c) % widths.length];
+        const isActionCol = c === columns - 1;
+        if (isActionCol) {
+          html += `<td class="text-center">${createSkeleton('50px', '26px')}</td>`;
+        } else {
+          html += `<td>${createSkeleton(w, '16px')}</td>`;
+        }
+      }
+      html += '</tr>';
+    }
+    return html;
+  }
+
+  /**
+   * สร้าง HTML String สำหรับ Skeleton ของ Chart Container
+   * @param {string|number} height - ความสูงของ Chart
+   * @return {string} HTML String
+   */
+  function createChartSkeleton(height = '320px') {
+    const h = typeof height === 'number' ? height + 'px' : height;
+    return `<div class="skeleton-chart-box" style="height: ${h};"></div>`;
+  }
+
+  /**
+   * สร้าง HTML String สำหรับ Skeleton ของรายการเลือกสินค้า (สำหรับหน้า Orders)
+   * @param {number} count - จำนวนรายการ
+   * @return {string} HTML String
+   */
+  function createProductListSkeleton(count = 4) {
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      html += `
+        <div class="product-select-item mb-2">
+          <div class="d-flex justify-content-between align-items-center">
+            <div style="flex: 1; margin-right: 15px;">
+              <div class="mb-1">${createSkeleton('75%', '16px')}</div>
+              <div>${createSkeleton('45%', '12px')}</div>
+            </div>
+            <div class="text-end" style="width: 70px;">
+              <div class="mb-1">${createSkeleton('100%', '16px')}</div>
+              <div>${createSkeleton('20px', '20px')}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    return html;
+  }
+
+  /**
+   * สร้าง HTML String สำหรับ Skeleton ของ Automation Cards
+   * @param {number} count - จำนวน Card
+   * @return {string} HTML String
+   */
+  function createAutomationCardSkeleton(count = 2) {
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      html += `
+        <div class="automation-card mb-3">
+          <div class="automation-card-header">
+            <div class="w-50">${createSkeleton('180px', '22px')}</div>
+            <div>${createSkeleton('90px', '24px')}</div>
+          </div>
+          <div class="mb-3">${createSkeleton('100%', '14px')}</div>
+          <div class="automation-meta">
+            <div class="automation-meta-item">${createSkeleton('100%', '36px')}</div>
+            <div class="automation-meta-item">${createSkeleton('100%', '36px')}</div>
+            <div class="automation-meta-item">${createSkeleton('100%', '36px')}</div>
+            <div class="automation-meta-item">${createSkeleton('100%', '36px')}</div>
+          </div>
+        </div>
+      `;
+    }
+    return html;
+  }
+
+  // ==================== LOADING OVERLAY (REMOVED — ใช้ Inline Skeleton แทน) ====================
+
+  /**
+   * showLoading / hideLoading เป็น no-op เพราะใช้ Inline Skeleton ในเนื้อหาแทน
+   * คงฟังก์ชันไว้เพื่อ backward compatibility กับโค้ดที่เรียกอยู่
+   */
+  function showLoading() {
+    // No-op: ใช้ inline skeleton แทน overlay
+  }
+
+  function hideLoading() {
+    // No-op: ใช้ inline skeleton แทน overlay
+  }
+
+  // ==================== TOAST NOTIFICATION ====================
+
+  /**
+   * แสดงข้อความแจ้งเตือนแบบ Toast (ต้องมี div id="toastContainer" ในหน้า HTML)
+   * @param {string} message - ข้อความที่ต้องการแสดง
+   * @param {string} type - ประเภท: 'success', 'danger', 'warning', 'info'
+   */
+  function showToast(message, type) {
+    const container = document.getElementById('toastContainer');
+    if (!container) {
+      alert(message);
+      return;
+    }
+
+    const toastId = 'toast-' + new Date().getTime();
+    const iconMap = {
+      success: 'bi-check-circle-fill',
+      danger: 'bi-x-circle-fill',
+      warning: 'bi-exclamation-triangle-fill',
+      info: 'bi-info-circle-fill'
+    };
+    const icon = iconMap[type] || iconMap.info;
+
+    const toastHtml = `
+      <div id="${toastId}" class="toast align-items-center text-white bg-${type || 'info'} border-0 mb-2" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+          <div class="toast-body">
+            <i class="bi ${icon} me-2"></i>${escapeHtml(message)}
+          </div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+      </div>
+    `;
+
+    container.insertAdjacentHTML('beforeend', toastHtml);
+    const toastElement = document.getElementById(toastId);
+    const toast = new bootstrap.Toast(toastElement, { delay: 4000 });
+    toast.show();
+
+    toastElement.addEventListener('hidden.bs.toast', () => {
+      toastElement.remove();
+    });
+  }
+
+  // ==================== FORMATTING HELPERS ====================
+
+  /**
+   * จัดรูปแบบตัวเลขให้เป็นสกุลเงินบาท พร้อมทศนิยม 2 ตำแหน่ง
+   * @param {number} value - ตัวเลขที่ต้องการจัดรูปแบบ
+   * @return {string} ข้อความรูปแบบ '1,234.56'
+   */
+  function formatCurrency(value) {
+    const num = Number(value) || 0;
+    return num.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  /**
+   * จัดรูปแบบตัวเลขจำนวนเต็ม พร้อมเครื่องหมายคั่นหลักพัน
+   * @param {number} value - ตัวเลขที่ต้องการจัดรูปแบบ
+   * @return {string} ข้อความรูปแบบ '1,234'
+   */
+  function formatNumber(value) {
+    const num = Number(value) || 0;
+    return num.toLocaleString('th-TH');
+  }
+
+  /**
+   * จัดรูปแบบวันที่ให้อ่านง่ายแบบไทย
+   * @param {string|Date} dateValue - วันที่ที่ต้องการจัดรูปแบบ
+   * @return {string} ข้อความรูปแบบ 'dd/MM/yyyy'
+   */
+  function formatDateThai(dateValue) {
+    if (!dateValue) return '-';
+    const date = new Date(dateValue);
+    if (isNaN(date.getTime())) return '-';
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  }
+
+  /**
+   * ป้องกัน XSS โดยการแปลงอักขระพิเศษของ HTML เป็น entity
+   * @param {string} text - ข้อความที่ต้องการ escape
+   * @return {string} ข้อความที่ escape แล้ว
+   */
+  function escapeHtml(text) {
+    if (text === null || text === undefined) return '';
+    const div = document.createElement('div');
+    div.textContent = String(text);
+    return div.innerHTML;
+  }
+
+  // ==================== NAVIGATION ====================
+
+  // กำหนด Web App Base URL ของระบบผ่าน Apps Script Server-side rendering
+  window.GLOBAL_WEBAPP_URL = '<?!= getWebAppUrl() ?>';
+
+  /**
+   * หา Base URL ของ Web App สำหรับใช้เปลี่ยนหน้า (แบบ Synchronous)
+   * ป้องกันการใช้ googleusercontent.com ซึ่งจะทำให้เกิดหน้า Error ขออภัย ไม่สามารถเปิดไฟล์ได้
+   * @return {string} Base URL ของระบบ
+   */
+  function getWebAppBaseUrl() {
+    const url = String(window.GLOBAL_WEBAPP_URL || '').trim();
+    // Never use window.top/window.location as a fallback: on iOS those can
+    // point to a Google Drive wrapper rather than the Apps Script Web App.
+    return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/(exec|dev)$/.test(url) ? url : '';
+  }
+
+  /**
+   * เปลี่ยนหน้าไปยังหน้าอื่นในระบบ (ใช้ query parameter ?page=)
+   * @param {string} pageName - ชื่อหน้าที่ต้องการไป เช่น 'dashboard', 'products'
+   */
+  async function redirectToPage(pageName) {
+    try {
+      showLoading();
+
+      let baseUrl = getWebAppBaseUrl();
+
+      // Fallback: หากไม่พบ URL (เช่นเปิดจาก Deployment เก่าที่ไม่ได้ Evaluate Template) ให้ดึงจาก Server โดยตรง
+      if (!baseUrl) {
+        baseUrl = await serverCall('getWebAppUrl');
+        if (/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/(exec|dev)$/.test(String(baseUrl || ''))) {
+          window.GLOBAL_WEBAPP_URL = baseUrl; // เก็บไว้ใช้ครั้งต่อไป
+        } else {
+          baseUrl = '';
+        }
+      }
+
+      if (!baseUrl) {
+        throw new Error('ไม่พบ URL ของระบบ');
+      }
+
+      const separator = baseUrl.includes('?') ? '&' : '?';
+      const targetUrl = baseUrl + separator + 'page=' + encodeURIComponent(pageName);
+
+      navigateTopUrl(targetUrl, pageName);
+    } catch (error) {
+      hideLoading();
+      console.error('ไม่สามารถเปลี่ยนหน้าได้: ', error);
+      showToast('เกิดข้อผิดพลาดในการเปลี่ยนหน้า: ' + error.message, 'danger');
+    }
+  }
+
+  /**
+   * ดำเนินการ นำทาง Top-level Window อย่างปลอดภัยสำหรับ Google Apps Script Sandbox
+   * @param {string} targetUrl - URL ปลายทางที่ต้องการเปลี่ยนไป
+   * @param {string} pageName - ชื่อหน้าปลายทาง
+   */
+  function navigateTopUrl(targetUrl, pageName) {
+    // ใช้ chain of attempts พร้อม timeout เพื่อตรวจจับ silent failure บนมือถือ
+    // ถ้าหน้ายังไม่เปลี่ยนภายใน timeout → ลอง method ถัดไป → สุดท้ายแสดงปุ่มให้กด
+
+    const attempts = [
+      // 1. window.top.location.href
+      () => {
+        if (window.top && window.top !== window) {
+          window.top.location.href = targetUrl;
+          return true;
+        }
+        return false;
+      },
+      // 2. anchor target="_top"
+      () => {
+        const link = document.createElement('a');
+        link.href = targetUrl;
+        link.target = '_top';
+        link.rel = 'noopener';
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return true;
+      },
+      // 3. window.open target="_top"
+      () => {
+        window.open(targetUrl, '_top');
+        return true;
+      }
+    ];
+
+    let attemptIndex = 0;
+
+    function tryNext() {
+      // ถ้าลองทุกวิธีแล้วยังไม่ไป → แสดง prompt ให้ user กดเอง (ใช้ได้ 100%)
+      if (attemptIndex >= attempts.length) {
+        hideLoading();
+        showToast('ไม่สามารถเปลี่ยนหน้าอัตโนมัติได้ กรุณารีเฟรชหน้าเว็บแล้วลองอีกครั้ง', 'warning');
+        return;
+      }
+
+      try {
+        const didAttempt = attempts[attemptIndex]();
+        attemptIndex++;
+
+        if (didAttempt) {
+          // ถ้าหน้าเปลี่ยนจริง JS จะหยุดทำงาน; ถ้ายังอยู่หลัง 1.5 วิ → ถือว่า silent fail
+          setTimeout(() => {
+            console.warn('Navigation attempt ' + (attemptIndex) + ' did not navigate away, trying next...');
+            tryNext();
+          }, 1500);
+        } else {
+          // method ไม่สามารถใช้ได้ → ลองตัวถัดไปทันที
+          tryNext();
+        }
+      } catch (e) {
+        console.warn('Navigation attempt ' + (attemptIndex) + ' threw:', e.message || e);
+        attemptIndex++;
+        tryNext();
+      }
+    }
+
+    tryNext();
+  }
+
+  /**
+   * แสดง Overlay สำหรับให้ผู้ใช้คลิกเพื่อเปลี่ยนหน้า
+   * เรียกโดยอัตโนมัติเมื่อ navigateTopUrl ไม่สำเร็จ (ไม่มี user gesture หลัง async)
+   * @param {string} targetUrl - URL ปลายทาง
+   * @param {string} pageName - ชื่อหน้า
+   */
+  function showRedirectPrompt(targetUrl, pageName) {
+    const existingPrompt = document.getElementById('gas-redirect-prompt');
+    if (existingPrompt) existingPrompt.remove();
+
+    const pageTitleMap = {
+      'login': 'เข้าสู่ระบบ',
+      'dashboard': 'แดชบอร์ด',
+      'products': 'จัดการสินค้า',
+      'categories': 'จัดการหมวดหมู่',
+      'inventory': 'จัดการสต็อก',
+      'customers': 'จัดการลูกค้า',
+      'orders': 'จัดการออเดอร์',
+      'reports': 'รายงาน',
+      'users': 'จัดการผู้ใช้',
+      'automation': 'Automation'
+    };
+    const thaiName = pageTitleMap[pageName] || pageName;
+    const isLogin = (pageName === 'login');
+    const accentColor = isLogin ? '#dc3545' : '#0d6efd';
+    const iconClass = isLogin ? 'bi-box-arrow-left' : 'bi-box-arrow-in-right';
+    const labelText = isLogin ? 'ออกจากระบบ' : ('ไปยังหน้า ' + escapeHtml(thaiName));
+
+    const html = `
+      <div id="gas-redirect-prompt" style="
+        position: fixed; inset: 0; z-index: 99999;
+        background: rgba(15,23,42,0.72); backdrop-filter: blur(6px);
+        display: flex; align-items: center; justify-content: center;
+        animation: gasPromptFadeIn 0.25s ease;
+      ">
+        <style>
+          @keyframes gasPromptFadeIn { from { opacity:0; transform:scale(0.94); } to { opacity:1; transform:scale(1); } }
+          @keyframes gasPromptSlideUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+          #gas-redirect-card { animation: gasPromptSlideUp 0.3s 0.05s ease both; }
+        </style>
+        <div id="gas-redirect-card" style="
+          background: #fff; border-radius: 18px; padding: 2.5rem 2.2rem 2rem;
+          box-shadow: 0 24px 64px rgba(0,0,0,0.28); text-align: center;
+          max-width: 360px; width: 90%; font-family: 'Sarabun', sans-serif;
+        ">
+          <div style="
+            width: 72px; height: 72px; border-radius: 50%;
+            background: linear-gradient(135deg, ${accentColor}22, ${accentColor}44);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 1.25rem; font-size: 2rem; color: ${accentColor};
+          ">
+            <i class="bi ${iconClass}"></i>
+          </div>
+          <h5 style="font-weight:700; color:#0f172a; margin-bottom:0.4rem;">
+            พร้อมนำทางไปยัง
+          </h5>
+          <p style="color:#475569; font-size:1rem; margin-bottom:1.6rem;">${escapeHtml(thaiName)}</p>
+          <a href="${escapeHtml(targetUrl)}" target="_top"
+            onclick="document.getElementById('gas-redirect-prompt').remove(); showLoading();"
+            style="
+              display: block; width: 100%; padding: 0.8rem 1rem;
+              background: ${accentColor}; color: #fff; font-weight: 700;
+              font-size: 1rem; border-radius: 10px; text-decoration: none;
+              transition: filter 0.15s; border: none;
+            "
+            onmouseover="this.style.filter='brightness(1.1)'"
+            onmouseout="this.style.filter='brightness(1)'">
+            <i class="bi ${iconClass} me-2"></i>${labelText}
+          </a>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', html);
+  }
+
+
+
+  /**
+   * ดำเนินการออกจากระบบ (Logout)
+   */
+  function handleLogout() {
+    const targetUrl = getWebAppBaseUrl();
+    const token = getClientToken();
+    clearClientSession();
+    if (!targetUrl) {
+      window.location.reload();
+      return;
+    }
+
+    // A native top-level POST keeps the user gesture, so iOS does not block
+    // the logout navigation after an asynchronous server callback.
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = targetUrl;
+    form.target = '_top';
+    form.style.display = 'none';
+    [['action', 'logout'], ['token', token || '']].forEach(([name, value]) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = name;
+      input.value = value;
+      form.appendChild(input);
+    });
+    document.body.appendChild(form);
+    form.submit();
+  }
+
+  // ==================== SIDEBAR TOGGLE (RESPONSIVE) ====================
+
+  /**
+   * เปิด/ปิด Sidebar สำหรับหน้าจอขนาดเล็ก (Mobile/Tablet)
+   */
+  function toggleSidebar() {
+    const sidebar = document.querySelector('.app-sidebar');
+    const backdrop = document.querySelector('.sidebar-backdrop');
+    if (sidebar) sidebar.classList.toggle('show');
+    if (backdrop) backdrop.classList.toggle('show');
+  }
+
+  // ==================== INITIALIZE COMMON UI (เรียกตอนโหลดหน้า) ====================
+
+  /**
+   * แสดงชื่อผู้ใช้และ Role ปัจจุบันที่ Topbar (ต้องมี element id="currentUserName" และ "currentUserRole")
+   */
+  function renderCurrentUserInfo() {
+    const user = getClientUser();
+    if (!user) return;
+
+    const nameEl = document.getElementById('currentUserName');
+    const roleEl = document.getElementById('currentUserRole');
+    const badgeEl = document.getElementById('currentUserBadge');
+
+    const roleTranslations = {
+      'Admin': 'ผู้ดูแลระบบ',
+      'Manager': 'ผู้จัดการ',
+      'Sales': 'พนักงานขาย',
+      'Stock': 'พนักงานสต็อก',
+      'Viewer': 'ผู้เยี่ยมชม'
+    };
+
+    if (nameEl) nameEl.textContent = user.fullName;
+    if (roleEl) roleEl.textContent = roleTranslations[user.role] || user.role;
+    if (badgeEl) badgeEl.textContent = user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U';
+  }
+
+  /**
+   * ตรวจสอบสิทธิ์การใช้งานของ Role ปัจจุบัน
+   * @param {string} module - ชื่อ Module
+   * @param {string} action - ชื่อ Action (view, create, edit, delete, etc.)
+   * @return {boolean} true ถ้ามีสิทธิ์
+   */
+  function hasPermission(module, action) {
+    const user = getClientUser();
+    if (!user) return false;
+    if (!user.permissions || !user.permissions[module]) return false;
+    return !!user.permissions[module][action];
+  }
+
+  /**
+   * ซ่อน element ตามสิทธิ์ที่กำหนดใน data-perm="Module:action"
+   */
+  function applyRoleBasedMenu() {
+    const user = getClientUser();
+    if (!user) return;
+
+    // ตรวจสอบ element ที่ระบุ data-perm
+    document.querySelectorAll('[data-perm]').forEach(el => {
+      const permAttr = el.getAttribute('data-perm');
+      if (permAttr) {
+        const [module, action] = permAttr.split(':');
+        if (!hasPermission(module, action)) {
+          el.style.display = 'none';
+        } else {
+          el.style.display = '';
+        }
+      }
+    });
+
+    // สำหรับ Backward Compatibility กับ class admin-only
+    if (user.role !== 'Admin') {
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.style.display = 'none';
+      });
+    }
+  }
+
+  /**
+   * ทำเครื่องหมายเมนู Sidebar ที่กำลังใช้งานอยู่ให้เป็น Active และเตรียม href/target="_top"
+   * @param {string} currentPage - ชื่อหน้าปัจจุบัน เช่น 'dashboard'
+   */
+  function setActiveSidebarMenu(currentPage) {
+    const baseUrl = getWebAppBaseUrl();
+    document.querySelectorAll('.app-sidebar .nav-link').forEach(link => {
+      const linkPage = link.getAttribute('data-page');
+      if (linkPage) {
+        if (baseUrl) {
+          const separator = baseUrl.includes('?') ? '&' : '?';
+          link.href = baseUrl + separator + 'page=' + encodeURIComponent(linkPage);
+          link.target = '_top';
+        }
+        if (linkPage === currentPage) {
+          link.classList.add('active');
+        } else {
+          link.classList.remove('active');
+        }
+      }
+    });
+  }
+
+  // เรียกใช้ setupSidebarLinks เมื่อ DOM พร้อมใช้งาน
+  document.addEventListener('DOMContentLoaded', () => {
+    const baseUrl = getWebAppBaseUrl();
+    if (baseUrl) {
+      document.querySelectorAll('.app-sidebar .nav-link[data-page]').forEach(link => {
+        const linkPage = link.getAttribute('data-page');
+        if (linkPage) {
+          const separator = baseUrl.includes('?') ? '&' : '?';
+          link.href = baseUrl + separator + 'page=' + encodeURIComponent(linkPage);
+          link.target = '_top';
+        }
+      });
+    }
+
+    // Sidebar links are real top-level links. Stop the legacy inline handlers
+    // before they turn a direct user click into an async iframe redirect.
+    document.addEventListener('click', event => {
+      const link = event.target.closest('.app-sidebar .nav-link[data-page]');
+      if (!link || !link.href || link.getAttribute('href') === '#') return;
+      event.stopImmediatePropagation();
+    }, true);
+  });
+</script>

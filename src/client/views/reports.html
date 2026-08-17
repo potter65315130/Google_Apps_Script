@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>รายงาน - Sales & Inventory Management System</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
+
+  <?!= include('style'); ?>
+</head>
+<body>
+
+
+
+
+  <div id="toastContainer" class="toast-container-custom"></div> <div class="sidebar-backdrop" onclick="toggleSidebar()"></div>
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <nav class="app-sidebar"> <div class="sidebar-brand">
+      <i class="bi bi-box-seam-fill"></i> SIMS
+    </div>
+    <div class="nav flex-column py-2"> <a class="nav-link" href="#" data-page="dashboard" onclick="redirectToPage('dashboard'); return false;">
+        <i class="bi bi-speedometer2"></i> Dashboard
+      </a>
+      <a class="nav-link" href="#" data-page="products" onclick="redirectToPage('products'); return false;"> <i class="bi bi-box-seam"></i> จัดการสินค้า
+      </a>
+      <a class="nav-link" href="#" data-page="categories" onclick="redirectToPage('categories'); return false;"> <i class="bi bi-tags-fill"></i> จัดการหมวดหมู่
+      </a>
+      <a class="nav-link" href="#" data-page="inventory" onclick="redirectToPage('inventory'); return false;"> <i class="bi bi-boxes"></i> จัดการสต็อก
+      </a>
+      <a class="nav-link" href="#" data-page="customers" onclick="redirectToPage('customers'); return false;"> <i class="bi bi-people-fill"></i> จัดการลูกค้า
+      </a>
+      <a class="nav-link" href="#" data-page="orders" onclick="redirectToPage('orders'); return false;"> <i class="bi bi-cart-fill"></i> จัดการออเดอร์
+      </a>
+      <a class="nav-link active" href="#" data-page="reports" onclick="redirectToPage('reports'); return false;"> <i class="bi bi-file-earmark-bar-graph-fill"></i> รายงาน
+      </a>
+      <a class="nav-link" data-perm="Users:view" href="#" data-page="users" onclick="redirectToPage('users'); return false;"> <i class="bi bi-person-badge-fill"></i> จัดการผู้ใช้
+      </a>
+      <a class="nav-link" data-perm="Automation:view" href="#" data-page="automation" onclick="redirectToPage('automation'); return false;"> <i class="bi bi-gear-wide-connected"></i> Automation
+      </a>
+      <hr class="text-secondary mx-3"> <a class="nav-link" href="#" onclick="handleLogout(); return false;">
+        <i class="bi bi-box-arrow-right"></i> ออกจากระบบ
+      </a>
+    </div>
+  </nav>
+
+  <!-- ==================== TOPBAR ==================== -->
+  <header class="app-topbar"> <button class="topbar-toggle-btn" onclick="toggleSidebar()">
+      <i class="bi bi-list"></i>
+    </button>
+    <h5 class="mb-0 d-none d-md-block">รายงานยอดขาย</h5> <div class="topbar-user-info">
+      <div class="text-end d-none d-sm-block"> <div class="fw-semibold" id="currentUserName">-</div>
+        <div class="text-muted" style="font-size: 12px;" id="currentUserRole">-</div>
+      </div>
+      <div class="topbar-user-badge" id="currentUserBadge">U</div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="app-main-content">
+
+    <!-- Tabs: รายวัน / รายเดือน -->
+    <div class="content-card"> <ul class="nav nav-tabs" id="reportTabs" role="tablist">
+        <li class="nav-item" role="presentation"> <button class="nav-link active" id="daily-tab" data-bs-toggle="tab" data-bs-target="#dailyTabPane" type="button" onclick="setActiveReportTab('daily')">
+            <i class="bi bi-calendar-day me-1"></i> รายงานรายวัน
+          </button>
+        </li>
+        <li class="nav-item" role="presentation"> <button class="nav-link" id="monthly-tab" data-bs-toggle="tab" data-bs-target="#monthlyTabPane" type="button" onclick="setActiveReportTab('monthly')">
+            <i class="bi bi-calendar-month me-1"></i> รายงานรายเดือน
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content pt-3">
+
+        <!-- ===== TAB: รายงานรายวัน ===== -->
+        <div class="tab-pane fade show active" id="dailyTabPane" role="tabpanel"> <div class="row g-2 mb-3 align-items-end">
+            <div class="col-md-3"> <label class="form-label small text-muted mb-1">วันที่เริ่มต้น</label>
+              <input type="date" class="form-control" id="dailyStartDate">
+            </div>
+            <div class="col-md-3"> <label class="form-label small text-muted mb-1">วันที่สิ้นสุด</label>
+              <input type="date" class="form-control" id="dailyEndDate">
+            </div>
+            <div class="col-md-2"> <button class="btn btn-primary-custom w-100" onclick="loadDailyReport()">
+                <i class="bi bi-search me-1"></i> ดูรายงาน
+              </button>
+            </div>
+            <div class="col-md-4 d-flex gap-2 justify-content-md-end"> <button class="btn btn-outline-success" data-perm="Reports:export" onclick="handleExportCsv('daily')">
+                <i class="bi bi-filetype-csv me-1"></i> Export CSV
+              </button>
+              <button class="btn btn-outline-danger" data-perm="Reports:export" onclick="handleExportPdf('daily')"> <i class="bi bi-file-earmark-pdf-fill me-1"></i> Export PDF
+              </button>
+            </div>
+          </div>
+
+          <div id="dailyChartDiv" style="width: 100%; height: 280px;"><div class="skeleton-chart-box" style="height: 280px;"></div></div>
+
+          <div class="table-responsive-wrapper mt-3"> <table class="table app-table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>วันที่</th>
+                  <th class="text-end">จำนวนออเดอร์</th> <th class="text-end">ยอดขาย (บาท)</th>
+                </tr>
+              </thead>
+              <tbody id="dailyReportTableBody">
+                <script>document.write(createTableSkeleton(5, 3));</script>
+              </tbody>
+              <tfoot id="dailyReportTableFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===== TAB: รายงานรายเดือน ===== -->
+        <div class="tab-pane fade" id="monthlyTabPane" role="tabpanel"> <div class="row g-2 mb-3 align-items-end">
+            <div class="col-md-3"> <label class="form-label small text-muted mb-1">ปี (ค.ศ.)</label>
+              <select class="form-select" id="monthlyYearSelect"></select>
+            </div>
+            <div class="col-md-2"> <button class="btn btn-primary-custom w-100" onclick="loadMonthlyReport()">
+                <i class="bi bi-search me-1"></i> ดูรายงาน
+              </button>
+            </div>
+            <div class="col-md-7 d-flex gap-2 justify-content-md-end"> <button class="btn btn-outline-success" data-perm="Reports:export" onclick="handleExportCsv('monthly')">
+                <i class="bi bi-filetype-csv me-1"></i> Export CSV
+              </button>
+              <button class="btn btn-outline-danger" data-perm="Reports:export" onclick="handleExportPdf('monthly')"> <i class="bi bi-file-earmark-pdf-fill me-1"></i> Export PDF
+              </button>
+            </div>
+          </div>
+
+          <div id="monthlyChartDiv" style="width: 100%; height: 280px;"><div class="skeleton-chart-box" style="height: 280px;"></div></div>
+
+          <div class="table-responsive-wrapper mt-3"> <table class="table app-table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>เดือน</th>
+                  <th class="text-end">จำนวนออเดอร์</th> <th class="text-end">ยอดขาย (บาท)</th>
+                </tr>
+              </thead>
+              <tbody id="monthlyReportTableBody">
+                <script>document.write(createTableSkeleton(5, 3));</script>
+              </tbody>
+              <tfoot id="monthlyReportTableFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===== การ์ดผลลัพธ์ Export ===== -->
+    <div class="content-card" id="exportResultCard" style="display: none;"> <h6 class="mb-3"><i class="bi bi-download me-1"></i> ไฟล์ที่ Export ล่าสุด</h6> <div id="exportResultList"></div>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <?!= include('script'); ?>
+
+  <script>
+    /**
+     * reports.html - Client Script
+     * แสดงรายงานยอดขายรายวัน/รายเดือน วาดกราฟ และจัดการ Export CSV/PDF
+     */
+
+    let currentReportTab = 'daily';
+    let lastDailyReportData = null;
+    let lastMonthlyReportData = null;
+
+    google.charts.load('current', { packages: ['corechart', 'bar'] });
+    google.charts.setOnLoadCallback(initReportsPage);
+
+    /**
+     * ฟังก์ชันเริ่มต้นของหน้ารายงาน
+     */
+    async function initReportsPage() {
+      if (!guardPageAccess()) return;
+
+      renderCurrentUserInfo();
+      applyRoleBasedMenu();
+      setActiveSidebarMenu('reports');
+
+      showLoading();
+      try {
+        const token = getClientToken();
+        serverCall('validateSession', token).then(sessionCheck => {
+          if (!sessionCheck.success) {
+            clearClientSession();
+            redirectToPage('login');
+          }
+        });
+
+        setupDefaultDateRange();
+        setupYearOptions();
+        await loadDailyReport();
+
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาดในการโหลดข้อมูล: ' + error.message, 'danger');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /**
+     * ตั้งค่าช่วงวันที่เริ่มต้น (ค่า default: 30 วันย้อนหลังถึงวันนี้)
+     */
+    function setupDefaultDateRange() {
+      const today = new Date();
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(today.getDate() - 30);
+
+      document.getElementById('dailyEndDate').value = formatDateForInput(today);
+      document.getElementById('dailyStartDate').value = formatDateForInput(thirtyDaysAgo);
+    }
+
+    /**
+     * จัดรูปแบบวันที่สำหรับใส่ใน input type="date" (yyyy-MM-dd)
+     * @param {Date} date - วันที่ที่ต้องการแปลง
+     * @return {string} รูปแบบ 'yyyy-MM-dd'
+     */
+    function formatDateForInput(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /**
+     * สร้างตัวเลือกปีใน dropdown (ปีปัจจุบัน และย้อนหลัง 4 ปี)
+     */
+    function setupYearOptions() {
+      const select = document.getElementById('monthlyYearSelect');
+      const currentYear = new Date().getFullYear();
+      let options = '';
+      for (let y = currentYear; y >= currentYear - 4; y--) {
+        options += `<option value="${y}">${y + 543}</option>`;
+      }
+      select.innerHTML = options;
+    }
+
+    /**
+     * สลับแท็บที่กำลังเปิดอยู่ (ใช้ระบุว่า Export ปุ่มไหนควรทำงานกับข้อมูลชุดไหน)
+     * @param {string} tab - 'daily' หรือ 'monthly'
+     */
+    function setActiveReportTab(tab) {
+      currentReportTab = tab;
+    }
+
+    // ==================== DAILY REPORT ====================
+
+    /**
+     * โหลดและแสดงรายงานยอดขายรายวัน
+     */
+    async function loadDailyReport() {
+      const startDate = document.getElementById('dailyStartDate').value;
+      const endDate = document.getElementById('dailyEndDate').value;
+
+      if (!startDate || !endDate) {
+        showToast('กรุณาเลือกช่วงวันที่ให้ครบถ้วน', 'warning');
+        return;
+      }
+
+      document.getElementById('dailyReportTableBody').innerHTML = createTableSkeleton(5, 3);
+      document.getElementById('dailyChartDiv').innerHTML = createChartSkeleton('280px');
+
+      showLoading();
+      try {
+        const token = getClientToken();
+        const result = await serverCall('getDailySalesReport', token, startDate, endDate);
+
+        if (!result.success) {
+          showToast(result.message, 'danger');
+          return;
+        }
+
+        lastDailyReportData = result.data;
+        renderDailyReportTable(result.data);
+        drawDailyReportChart(result.data);
+
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /**
+     * แสดงตารางรายงานยอดขายรายวัน
+     * @param {Array} data - ข้อมูลรายงานรายวัน
+     */
+    function renderDailyReportTable(data) {
+      const tbody = document.getElementById('dailyReportTableBody');
+      const tfoot = document.getElementById('dailyReportTableFoot');
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4">ไม่พบข้อมูลยอดขายในช่วงเวลานี้</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = data.map(row => `
+        <tr>
+          <td>${formatDateThai(row.date)}</td>
+          <td class="text-end">${formatNumber(row.orderCount)}</td> <td class="text-end">${formatCurrency(row.totalSales)}</td>
+        </tr>
+      `).join('');
+
+      const grandTotalOrders = data.reduce((sum, r) => sum + r.orderCount, 0);
+      const grandTotalSales = data.reduce((sum, r) => sum + r.totalSales, 0);
+
+      tfoot.innerHTML = `
+        <tr class="fw-bold">
+          <td>รวมทั้งหมด</td>
+          <td class="text-end">${formatNumber(grandTotalOrders)}</td> <td class="text-end text-primary">${formatCurrency(grandTotalSales)}</td>
+        </tr>
+      `;
+    }
+
+    /**
+     * วาดกราฟยอดขายรายวัน
+     * @param {Array} data - ข้อมูลรายงานรายวัน
+     */
+    function drawDailyReportChart(data) {
+      const dataTable = new google.visualization.DataTable();
+      dataTable.addColumn('string', 'วันที่');
+      dataTable.addColumn('number', 'ยอดขาย (บาท)');
+
+      data.forEach(row => {
+        dataTable.addRow([formatDateThai(row.date), row.totalSales]);
+      });
+
+      const options = {
+        colors: ['#2563eb'],
+        legend: { position: 'none' },
+        chartArea: { width: '90%', height: '75%' },
+        vAxis: { format: '#,###' },
+        animation: { startup: true, duration: 500, easing: 'out' }
+      };
+
+      const chart = new google.visualization.ColumnChart(document.getElementById('dailyChartDiv'));
+      chart.draw(dataTable, options);
+    }
+
+    // ==================== MONTHLY REPORT ====================
+
+    /**
+     * โหลดและแสดงรายงานยอดขายรายเดือน
+     */
+    async function loadMonthlyReport() {
+      const year = document.getElementById('monthlyYearSelect').value;
+
+      document.getElementById('monthlyReportTableBody').innerHTML = createTableSkeleton(5, 3);
+      document.getElementById('monthlyChartDiv').innerHTML = createChartSkeleton('280px');
+
+      showLoading();
+      try {
+        const token = getClientToken();
+        const result = await serverCall('getMonthlySalesReport', token, year);
+
+        if (!result.success) {
+          showToast(result.message, 'danger');
+          return;
+        }
+
+        lastMonthlyReportData = result.data;
+        renderMonthlyReportTable(result.data);
+        drawMonthlyReportChart(result.data);
+
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /**
+     * แสดงตารางรายงานยอดขายรายเดือน
+     * @param {Array} data - ข้อมูลรายงานรายเดือน
+     */
+    function renderMonthlyReportTable(data) {
+      const tbody = document.getElementById('monthlyReportTableBody');
+      const tfoot = document.getElementById('monthlyReportTableFoot');
+
+      tbody.innerHTML = data.map(row => `
+        <tr>
+          <td>${escapeHtml(row.monthLabel)}</td>
+          <td class="text-end">${formatNumber(row.orderCount)}</td> <td class="text-end">${formatCurrency(row.totalSales)}</td>
+        </tr>
+      `).join('');
+
+      const grandTotalOrders = data.reduce((sum, r) => sum + r.orderCount, 0);
+      const grandTotalSales = data.reduce((sum, r) => sum + r.totalSales, 0);
+
+      tfoot.innerHTML = `
+        <tr class="fw-bold">
+          <td>รวมทั้งปี</td>
+          <td class="text-end">${formatNumber(grandTotalOrders)}</td> <td class="text-end text-primary">${formatCurrency(grandTotalSales)}</td>
+        </tr>
+      `;
+    }
+
+    /**
+     * วาดกราฟยอดขายรายเดือน
+     * @param {Array} data - ข้อมูลรายงานรายเดือน
+     */
+    function drawMonthlyReportChart(data) {
+      const dataTable = new google.visualization.DataTable();
+      dataTable.addColumn('string', 'เดือน');
+      dataTable.addColumn('number', 'ยอดขาย (บาท)');
+
+      data.forEach(row => {
+        dataTable.addRow([row.monthLabel, row.totalSales]);
+      });
+
+      const options = {
+        colors: ['#16a34a'],
+        legend: { position: 'none' },
+        chartArea: { width: '90%', height: '75%' },
+        vAxis: { format: '#,###' },
+        hAxis: { textStyle: { fontSize: 10 } },
+        animation: { startup: true, duration: 500, easing: 'out' }
+      };
+
+      const chart = new google.visualization.ColumnChart(document.getElementById('monthlyChartDiv'));
+      chart.draw(dataTable, options);
+    }
+
+    // ==================== EXPORT CSV / PDF ====================
+
+    /**
+     * คำนวณช่วงวันที่ปัจจุบันตามแท็บที่เปิดอยู่ (ใช้ร่วมกันทั้ง Export CSV และ PDF)
+     * @return {Object|null} { startDate, endDate } หรือ null ถ้าข้อมูลไม่ครบ
+     */
+    function getCurrentExportDateRange() {
+      if (currentReportTab === 'daily') {
+        const startDate = document.getElementById('dailyStartDate').value;
+        const endDate = document.getElementById('dailyEndDate').value;
+        if (!startDate || !endDate) {
+          showToast('กรุณาเลือกช่วงวันที่ให้ครบถ้วนก่อน Export', 'warning');
+          return null;
+        }
+        return { startDate, endDate };
+      } else {
+        const year = document.getElementById('monthlyYearSelect').value;
+        return {
+          startDate: year + '-01-01',
+          endDate: year + '-12-31'
+        };
+      }
+    }
+
+    /**
+     * Export รายงานเป็นไฟล์ CSV
+     * @param {string} tabContext - 'daily' หรือ 'monthly' (ระบุบริบทที่เรียก แต่ใช้ currentReportTab จริงตอน export)
+     */
+    async function handleExportCsv(tabContext) {
+      const range = getCurrentExportDateRange();
+      if (!range) return;
+
+      showLoading();
+      try {
+        const token = getClientToken();
+        const result = await serverCall('exportSalesReportCsv', token, range.startDate, range.endDate);
+
+        if (result.success) {
+          showToast('Export CSV สำเร็จ', 'success');
+          addExportResultLink(result.data.fileName, result.data.fileUrl, 'csv');
+        } else {
+          showToast(result.message, 'danger');
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาดในการ Export: ' + error.message, 'danger');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /**
+     * Export รายงานเป็นไฟล์ PDF
+     * @param {string} tabContext - 'daily' หรือ 'monthly'
+     */
+    async function handleExportPdf(tabContext) {
+      const range = getCurrentExportDateRange();
+      if (!range) return;
+
+      showLoading();
+      try {
+        const token = getClientToken();
+        const result = await serverCall('exportSalesReportPdf', token, range.startDate, range.endDate);
+
+        if (result.success) {
+          showToast('Export PDF สำเร็จ', 'success');
+          addExportResultLink(result.data.fileName, result.data.fileUrl, 'pdf');
+        } else {
+          showToast(result.message, 'danger');
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาดในการ Export: ' + error.message, 'danger');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /**
+     * เพิ่มลิงก์ไฟล์ที่ Export สำเร็จลงในการ์ดผลลัพธ์ (แสดงล่าสุดไว้บนสุด)
+     * @param {string} fileName - ชื่อไฟล์
+     * @param {string} fileUrl - URL สำหรับดาวน์โหลด/เปิดไฟล์
+     * @param {string} fileType - 'csv' หรือ 'pdf'
+     */
+    function addExportResultLink(fileName, fileUrl, fileType) {
+      const card = document.getElementById('exportResultCard');
+      const list = document.getElementById('exportResultList');
+
+      const icon = fileType === 'csv' ? 'bi-file-earmark-spreadsheet-fill text-success' : 'bi-file-earmark-pdf-fill text-danger';
+
+      const item = document.createElement('div');
+      item.className = 'd-flex justify-content-between align-items-center border rounded p-2 mb-2';
+      item.innerHTML = `
+        <div>
+          <i class="bi ${icon} me-2"></i>${escapeHtml(fileName)}
+        </div>
+        <a href="${fileUrl}" target="_blank" class="btn btn-sm btn-primary-custom"> <i class="bi bi-box-arrow-up-right me-1"></i> เปิดไฟล์
+        </a>
+      `;
+
+      list.insertBefore(item, list.firstChild);
+      card.style.display = 'block';
+    }
+
+    // เริ่มต้นหน้า (เรียกผ่าน Google Charts callback ด้านบนแล้ว)
+  </script>
+
+</body>
+</html>

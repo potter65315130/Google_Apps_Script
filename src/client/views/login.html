@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>เข้าสู่ระบบ - Sales & Inventory Management System</title>
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Google Font ภาษาไทย -->
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- CSS กลางของระบบ -->
+  <?!= include('style'); ?>
+</head>
+
+<body>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container-custom"></div>
+
+  <div class="login-page-wrapper">
+    <div class="login-card">
+
+      <div class="login-logo">
+        <i class="bi bi-box-seam"></i>
+      </div>
+      <h4 class="login-title">Sales & Inventory System</h4>
+      <p class="login-subtitle">ระบบจัดการยอดขายและสต็อกสินค้า</p>
+
+      <!-- กล่องแจ้งเตือนข้อผิดพลาด -->
+      <div id="loginErrorBox" class="alert alert-danger login-error-box" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-1"></i>
+        <span id="loginErrorText"></span>
+      </div>
+
+      <!--
+        Login ทำงานผ่าน native top-level form POST เท่านั้น (ไม่ใช่ AJAX / google.script.run)
+        เหตุผล: window.top.location.href หลัง async callback ถูกบล็อกได้บน mobile Safari
+        เพราะไม่มี user gesture ติดมาด้วย native POST จึงรักษา user gesture ไว้ได้ 100%
+        ดู handleWebFormPost_() ใน API.gs และ changeInitialPasswordWithSession_() ใน Auth.gs
+      -->
+      <form id="loginForm" method="post" action="<?!= getWebAppUrl() ?>" target="_top">
+        <input type="hidden" name="action" value="login">
+        <div class="mb-3">
+          <label for="usernameInput" class="form-label">ชื่อผู้ใช้</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
+            <input type="text" class="form-control" id="usernameInput" name="username" placeholder="กรอกชื่อผู้ใช้"
+              autocomplete="username" required>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="passwordInput" class="form-label">รหัสผ่าน</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+            <input type="password" class="form-control" id="passwordInput" name="password" placeholder="กรอกรหัสผ่าน"
+              autocomplete="current-password" required>
+            <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn">
+              <i class="bi bi-eye-fill" id="togglePasswordIcon"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="d-grid mt-4">
+          <button type="submit" class="btn btn-primary-custom btn-lg" id="loginSubmitBtn">
+            <i class="bi bi-box-arrow-in-right me-1"></i> เข้าสู่ระบบ
+          </button>
+        </div>
+      </form>
+
+      <!-- Change Password Form (Hidden by default) -->
+      <form id="changePasswordForm" class="d-none" method="post" action="<?!= getWebAppUrl() ?>" target="_top">
+        <input type="hidden" name="action" value="change-password">
+        <input type="hidden" name="token" id="passwordChangeToken">
+        <div class="alert alert-warning">
+          <i class="bi bi-shield-lock-fill me-1"></i> กรุณาเปลี่ยนรหัสผ่านใหม่เพื่อความปลอดภัย
+        </div>
+        <div class="mb-3">
+          <label class="form-label">รหัสผ่านใหม่</label>
+          <input type="password" class="form-control" id="newPasswordInput" name="newPassword" required minlength="6">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">ยืนยันรหัสผ่านใหม่</label>
+          <input type="password" class="form-control" id="confirmNewPasswordInput" name="confirmPassword" required
+            minlength="6">
+        </div>
+        <div class="d-grid mt-4">
+          <button type="submit" class="btn btn-warning btn-lg" id="changePwdSubmitBtn">
+            <i class="bi bi-check-circle-fill me-1"></i> เปลี่ยนรหัสผ่าน
+          </button>
+        </div>
+      </form>
+
+      <p class="text-center text-muted mt-4 mb-0" style="font-size: 12px;">
+        &copy; <span id="currentYear"></span> Sales & Inventory Management System
+      </p>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    window.__SERVER_LOGIN_ERROR__ = <?!= initialErrorJson ?>;
+    window.__INITIAL_PASSWORD_CHANGE_TOKEN__ = <?!= passwordChangeTokenJson ?>;
+  </script>
+
+  <!-- JavaScript กลางของระบบ -->
+  <?!= include('script'); ?>
+
+  <script>
+    /**
+     * login.html - Client Script
+     *
+     * หมายเหตุสถาปัตยกรรม: การ login และการเปลี่ยนรหัสผ่านครั้งแรก ทำงานผ่าน
+     * native top-level form POST เท่านั้น (ไปที่ doPost -> handleWebFormPost_
+     * ใน API.gs) เพื่อรักษา user gesture ไว้ให้การนำทางหลังบ้านทำงานได้แน่นอน
+     * บน mobile Safari ที่บล็อก window.top.location.href แบบ async
+     *
+     * JS ในไฟล์นี้จึงมีหน้าที่แค่:
+     * 1) แสดงผล error/token ที่ server ฝังมาให้ตอน render หน้า
+     * 2) ตรวจสอบความถูกต้องเบื้องต้นที่ native HTML validation ทำไม่ได้
+     *    (เช่น เช็ครหัสผ่านใหม่ตรงกันก่อนปล่อยให้ฟอร์ม submit จริง)
+     * 3) UX เสริมที่ไม่เกี่ยวกับการส่งข้อมูล (toggle password, session check)
+     */
+
+    // แสดงปีปัจจุบันที่ Footer
+    document.getElementById('currentYear').textContent = new Date().getFullYear();
+
+    /**
+     * ถ้าผู้ใช้มี Session ที่ยัง valid อยู่แล้ว (เช่นเปิดหน้านี้ซ้ำ) ให้เด้งไป Dashboard ทันที
+     * ป้องกันไม่ให้ผู้ใช้ที่ login แล้วต้อง login ซ้ำโดยไม่จำเป็น
+     */
+    async function checkExistingSession() {
+      const token = getClientToken();
+      if (!token) return;
+
+      try {
+        const result = await serverCall('validateSession', token);
+        if (result.success) {
+          redirectToPage('dashboard');
+        } else {
+          clearClientSession();
+        }
+      } catch (error) {
+        clearClientSession();
+      }
+    }
+
+    /**
+     * แสดงข้อความ Error บนฟอร์ม Login (error มาจาก server ตอน render หน้าใหม่หลัง POST)
+     * @param {string} message - ข้อความที่ต้องการแสดง
+     */
+    function showLoginError(message) {
+      const box = document.getElementById('loginErrorBox');
+      const text = document.getElementById('loginErrorText');
+      text.textContent = message;
+      box.classList.add('show');
+    }
+
+    if (window.__SERVER_LOGIN_ERROR__) {
+      showLoginError(window.__SERVER_LOGIN_ERROR__);
+    }
+
+    if (window.__INITIAL_PASSWORD_CHANGE_TOKEN__ && window.__INITIAL_PASSWORD_CHANGE_TOKEN__.token) {
+      document.getElementById('passwordChangeToken').value = window.__INITIAL_PASSWORD_CHANGE_TOKEN__.token;
+      document.getElementById('loginForm').classList.add('d-none');
+      document.getElementById('changePasswordForm').classList.remove('d-none');
+    }
+
+    /**
+     * ตรวจสอบว่ารหัสผ่านใหม่ตรงกันก่อนปล่อยให้ native form POST ทำงาน
+     * (native HTML validation ทำเรื่องนี้ไม่ได้ จึงต้องเช็คด้วย JS ก่อน submit)
+     * ถ้าไม่ตรงกัน จะ preventDefault และไม่ยิง POST ไปที่ server เลย
+     */
+    document.getElementById('changePasswordForm').addEventListener('submit', event => {
+      const newPwd = document.getElementById('newPasswordInput').value;
+      const confirmPwd = document.getElementById('confirmNewPasswordInput').value;
+
+      if (newPwd !== confirmPwd) {
+        event.preventDefault();
+        showLoginError('รหัสผ่านใหม่ไม่ตรงกัน');
+        return;
+      }
+      // รหัสผ่านตรงกัน -> ปล่อยให้ native form POST ทำงานต่อตามปกติ
+    });
+
+    // ปุ่มสลับแสดง/ซ่อนรหัสผ่าน
+    document.getElementById('togglePasswordBtn').addEventListener('click', () => {
+      const input = document.getElementById('passwordInput');
+      const icon = document.getElementById('togglePasswordIcon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('bi-eye-fill');
+        icon.classList.add('bi-eye-slash-fill');
+      } else {
+        input.type = 'password';
+        icon.classList.remove('bi-eye-slash-fill');
+        icon.classList.add('bi-eye-fill');
+      }
+    });
+
+    // เมื่อโหลดหน้าเสร็จ ให้ตรวจสอบ Session เดิมก่อน
+    checkExistingSession();
+  </script>
+
+</body>
+
+</html>

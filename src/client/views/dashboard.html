@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - Sales & Inventory Management System</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Google Charts -->
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
+
+  <?!= include('style'); ?>
+</head>
+<body>
+
+
+
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container-custom"></div>
+
+  <!-- Sidebar Backdrop (มือถือ) -->
+  <div class="sidebar-backdrop" onclick="toggleSidebar()"></div>
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <nav class="app-sidebar"> <div class="sidebar-brand">
+      <i class="bi bi-box-seam-fill"></i> SIMS
+    </div>
+    <div class="nav flex-column py-2"> <a class="nav-link active" href="#" data-page="dashboard" onclick="redirectToPage('dashboard'); return false;">
+        <i class="bi bi-speedometer2"></i> Dashboard
+      </a>
+      <a class="nav-link" href="#" data-page="products" onclick="redirectToPage('products'); return false;"> <i class="bi bi-box-seam"></i> จัดการสินค้า
+      </a>
+      <a class="nav-link" href="#" data-page="categories" onclick="redirectToPage('categories'); return false;"> <i class="bi bi-tags-fill"></i> จัดการหมวดหมู่
+      </a>
+      <a class="nav-link" href="#" data-page="inventory" onclick="redirectToPage('inventory'); return false;"> <i class="bi bi-boxes"></i> จัดการสต็อก
+      </a>
+      <a class="nav-link" href="#" data-page="customers" onclick="redirectToPage('customers'); return false;"> <i class="bi bi-people-fill"></i> จัดการลูกค้า
+      </a>
+      <a class="nav-link" href="#" data-page="orders" onclick="redirectToPage('orders'); return false;"> <i class="bi bi-cart-fill"></i> จัดการออเดอร์
+      </a>
+      <a class="nav-link" href="#" data-page="reports" onclick="redirectToPage('reports'); return false;"> <i class="bi bi-file-earmark-bar-graph-fill"></i> รายงาน
+      </a>
+      <a class="nav-link" data-perm="Users:view" href="#" data-page="users" onclick="redirectToPage('users'); return false;"> <i class="bi bi-person-badge-fill"></i> จัดการผู้ใช้
+      </a>
+      <a class="nav-link" data-perm="Automation:view" href="#" data-page="automation" onclick="redirectToPage('automation'); return false;"> <i class="bi bi-gear-wide-connected"></i> Automation
+      </a>
+      <hr class="text-secondary mx-3"> <a class="nav-link" href="#" onclick="handleLogout(); return false;">
+        <i class="bi bi-box-arrow-right"></i> ออกจากระบบ
+      </a>
+    </div>
+  </nav>
+
+  <!-- ==================== TOPBAR ==================== -->
+  <header class="app-topbar"> <button class="topbar-toggle-btn" onclick="toggleSidebar()">
+      <i class="bi bi-list"></i>
+    </button>
+    <h5 class="mb-0 d-none d-md-block">Dashboard ภาพรวมระบบ</h5> <div class="topbar-user-info">
+      <div class="text-end d-none d-sm-block"> <div class="fw-semibold" id="currentUserName">-</div>
+        <div class="text-muted" style="font-size: 12px;" id="currentUserRole">-</div>
+      </div>
+      <div class="topbar-user-badge" id="currentUserBadge">U</div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="app-main-content">
+
+    <!-- Stat Cards Row -->
+    <div class="row g-3 mb-2"> <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-card bg-primary-grad"> <i class="bi bi-cart-check-fill stat-icon"></i>
+          <div class="stat-value" id="statTodayOrders">0</div> <div class="stat-label">ออเดอร์วันนี้</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2"> <div class="stat-card bg-success-grad">
+          <i class="bi bi-cash-coin stat-icon"></i> <div class="stat-value" id="statTodaySales">0</div>
+          <div class="stat-label">ยอดขายวันนี้ (บาท)</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2"> <div class="stat-card bg-info-grad">
+          <i class="bi bi-graph-up-arrow stat-icon"></i> <div class="stat-value" id="statMonthSales">0</div>
+          <div class="stat-label">ยอดขายเดือนนี้ (บาท)</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2"> <div class="stat-card bg-secondary-grad">
+          <i class="bi bi-box-seam-fill stat-icon"></i> <div class="stat-value" id="statTotalProducts">0</div>
+          <div class="stat-label">จำนวนสินค้า</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2"> <div class="stat-card bg-warning-grad">
+          <i class="bi bi-people-fill stat-icon"></i> <div class="stat-value" id="statTotalCustomers">0</div>
+          <div class="stat-label">จำนวนลูกค้า</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2"> <div class="stat-card bg-danger-grad">
+          <i class="bi bi-exclamation-triangle-fill stat-icon"></i> <div class="stat-value" id="statLowStock">0</div>
+          <div class="stat-label">สินค้าใกล้หมด</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-3 mt-1"> <div class="col-lg-8">
+        <div class="content-card"> <div class="card-title-row">
+            <h6 class="mb-0"><i class="bi bi-bar-chart-line-fill me-1"></i> ยอดขายย้อนหลัง 7 วัน</h6> <div class="btn-group btn-group-sm" role="group">
+              <button class="btn btn-outline-primary active" id="btnView7Days" onclick="switchChartView('week')">รายวัน</button> <button class="btn btn-outline-primary" id="btnView12Months" onclick="switchChartView('month')">รายเดือน</button>
+            </div>
+          </div>
+          <div id="salesChartDiv" style="width: 100%; height: 320px;"><div class="skeleton-chart-box" style="height: 320px;"></div></div>
+        </div>
+      </div>
+      <div class="col-lg-4"> <div class="content-card">
+          <div class="card-title-row"> <h6 class="mb-0"><i class="bi bi-trophy-fill me-1"></i> สินค้าขายดี Top 5</h6>
+          </div>
+          <div id="topProductsChartDiv" style="width: 100%; height: 320px;"><div class="skeleton-chart-box" style="height: 320px;"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Low Stock Table -->
+    <div class="row g-3 mt-1"> <div class="col-12">
+        <div class="content-card"> <div class="card-title-row">
+            <h6 class="mb-0"><i class="bi bi-exclamation-triangle-fill me-1 text-danger"></i> รายการสินค้าใกล้หมดสต็อก</h6> <a href="#" class="btn btn-sm btn-primary-custom" onclick="redirectToPage('products'); return false;"> จัดการสินค้า <i class="bi bi-arrow-right"></i>
+            </a>
+          </div>
+          <div class="table-responsive-wrapper"> <table class="table app-table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>รหัสสินค้า</th>
+                  <th>ชื่อสินค้า</th>
+                  <th class="text-end">คงเหลือ</th> <th class="text-end">ขั้นต่ำ</th>
+                  <th>หน่วย</th>
+                  <th class="text-center">สถานะ</th>
+                </tr>
+              </thead>
+              <tbody id="lowStockTableBody">
+                <script>document.write(createTableSkeleton(5, 6));</script>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Set only by the server after a successful native login POST.
+    window.__INITIAL_SESSION__ = <?!= initialSessionJson ?>;
+  </script>
+  <?!= include('script'); ?>
+
+  <script>
+    /**
+     * dashboard.html - Client Script
+     * โหลดสถิติทั้งหมด, วาดกราฟด้วย Google Charts, และแสดงตารางสินค้าใกล้หมด
+     */
+
+    let currentChartView = 'week'; // 'week' หรือ 'month'
+    let cachedWeekData = null;
+    let cachedMonthData = null;
+
+    // โหลด Google Charts library ก่อนเริ่มทำงาน
+    google.charts.load('current', { packages: ['corechart', 'bar'] });
+    google.charts.setOnLoadCallback(initDashboardPage);
+
+    /**
+     * ฟังก์ชันเริ่มต้นของหน้า Dashboard
+     * ตรวจสอบสิทธิ์การเข้าถึง โหลดข้อมูลทั้งหมด แล้ววาดกราฟ
+     */
+    async function initDashboardPage() {
+      if (!guardPageAccess()) return;
+
+      renderCurrentUserInfo();
+      applyRoleBasedMenu();
+      setActiveSidebarMenu('dashboard');
+
+      showLoading();
+      try {
+        const token = getClientToken();
+
+        // ตรวจสอบ Session
+        serverCall('validateSession', token).then(sessionCheck => {
+          if (!sessionCheck.success) {
+            clearClientSession();
+            redirectToPage('login');
+          }
+        });
+
+        await Promise.all([
+          loadDashboardStats(token),
+          loadWeekChartData(token),
+          loadTopProductsChart(token)
+        ]);
+
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาดในการโหลดข้อมูล: ' + error.message, 'danger');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /**
+     * โหลดและแสดงสถิติการ์ดทั้ง 6 ใบ พร้อมตารางสินค้าใกล้หมด
+     * @param {string} token - Session token
+     */
+    async function loadDashboardStats(token) {
+      const result = await serverCall('getDashboardStats', token);
+      if (!result.success) {
+        showToast(result.message, 'danger');
+        return;
+      }
+
+      const data = result.data;
+      document.getElementById('statTodayOrders').textContent = formatNumber(data.todayOrderCount);
+      document.getElementById('statTodaySales').textContent = formatCurrency(data.todaySalesTotal);
+      document.getElementById('statMonthSales').textContent = formatCurrency(data.monthSalesTotal);
+      document.getElementById('statTotalProducts').textContent = formatNumber(data.totalProductCount);
+      document.getElementById('statTotalCustomers').textContent = formatNumber(data.totalCustomerCount);
+      document.getElementById('statLowStock').textContent = formatNumber(data.lowStockCount);
+
+      renderLowStockTable(data.lowStockProducts);
+    }
+
+    /**
+     * แสดงตารางสินค้าใกล้หมดสต็อก
+     * @param {Array} products - รายการสินค้าใกล้หมด
+     */
+    function renderLowStockTable(products) {
+      const tbody = document.getElementById('lowStockTableBody');
+
+      if (!products || products.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">ไม่มีสินค้าใกล้หมดสต็อก</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = products.map(p => `
+        <tr>
+          <td>${escapeHtml(p.productId)}</td>
+          <td>${escapeHtml(p.productName)}</td>
+          <td class="text-end fw-semibold text-danger">${formatNumber(p.stock)}</td> <td class="text-end">${formatNumber(p.minStock)}</td>
+          <td>${escapeHtml(p.unit)}</td>
+          <td class="text-center"> <span class="badge badge-stock-low">ใกล้หมด</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    /**
+     * โหลดข้อมูลยอดขาย 7 วัน และวาดกราฟ (ค่าเริ่มต้น)
+     * @param {string} token - Session token
+     */
+    async function loadWeekChartData(token) {
+      const result = await serverCall('getSalesLast7Days', token);
+      if (!result.success) {
+        showToast(result.message, 'danger');
+        return;
+      }
+      cachedWeekData = result.data;
+      drawSalesChart(cachedWeekData);
+    }
+
+    /**
+     * โหลดข้อมูลยอดขาย 12 เดือน (โหลดแบบ lazy เมื่อผู้ใช้กดสลับมุมมอง)
+     * @param {string} token - Session token
+     */
+    async function loadMonthChartData(token) {
+      if (cachedMonthData) {
+        drawSalesChart(cachedMonthData);
+        return;
+      }
+      const result = await serverCall('getSalesLast12Months', token);
+      if (!result.success) {
+        showToast(result.message, 'danger');
+        return;
+      }
+      cachedMonthData = result.data;
+      drawSalesChart(cachedMonthData);
+    }
+
+    /**
+     * สลับมุมมองกราฟระหว่างรายวัน (7 วัน) และรายเดือน (12 เดือน)
+     * @param {string} view - 'week' หรือ 'month'
+     */
+    async function switchChartView(view) {
+      currentChartView = view;
+      document.getElementById('btnView7Days').classList.toggle('active', view === 'week');
+      document.getElementById('btnView12Months').classList.toggle('active', view === 'month');
+
+      showLoading();
+      try {
+        const token = getClientToken();
+        if (view === 'week') {
+          if (cachedWeekData) {
+            drawSalesChart(cachedWeekData);
+          } else {
+            await loadWeekChartData(token);
+          }
+        } else {
+          await loadMonthChartData(token);
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /**
+     * วาดกราฟยอดขายด้วย Google Charts (Column Chart)
+     * @param {Array} salesData - Array ของ { label, total }
+     */
+    function drawSalesChart(salesData) {
+      const dataTable = new google.visualization.DataTable();
+      dataTable.addColumn('string', 'ช่วงเวลา');
+      dataTable.addColumn('number', 'ยอดขาย (บาท)');
+
+      salesData.forEach(row => {
+        dataTable.addRow([row.label, Number(row.total) || 0]);
+      });
+
+      const options = {
+        colors: ['#2563eb'],
+        legend: { position: 'none' },
+        chartArea: { width: '90%', height: '75%' },
+        hAxis: { textStyle: { fontSize: 11 } },
+        vAxis: { format: '#,###', textStyle: { fontSize: 11 } },
+        bar: { groupWidth: '55%' },
+        animation: { startup: true, duration: 500, easing: 'out' }
+      };
+
+      const chart = new google.visualization.ColumnChart(document.getElementById('salesChartDiv'));
+      chart.draw(dataTable, options);
+    }
+
+    /**
+     * โหลดและวาดกราฟสินค้าขายดี Top 5 (Pie Chart)
+     * @param {string} token - Session token
+     */
+    async function loadTopProductsChart(token) {
+      const result = await serverCall('getTopSellingProducts', token);
+      if (!result.success) {
+        showToast(result.message, 'danger');
+        return;
+      }
+
+      const dataTable = new google.visualization.DataTable();
+      dataTable.addColumn('string', 'สินค้า');
+      dataTable.addColumn('number', 'จำนวนที่ขายได้');
+
+      if (result.data.length === 0) {
+        document.getElementById('topProductsChartDiv').innerHTML =
+          '<div class="d-flex align-items-center justify-content-center h-100 text-muted">ยังไม่มีข้อมูลการขาย</div>';
+        return;
+      }
+
+      result.data.forEach(row => {
+        dataTable.addRow([row.productName, Number(row.totalQty) || 0]);
+      });
+
+      const options = {
+        colors: ['#2563eb', '#16a34a', '#f59e0b', '#0891b2', '#dc2626'],
+        chartArea: { width: '90%', height: '80%' },
+        legend: { position: 'bottom', textStyle: { fontSize: 11 } },
+        pieHole: 0.4,
+        animation: { startup: true, duration: 500, easing: 'out' }
+      };
+
+      const chart = new google.visualization.PieChart(document.getElementById('topProductsChartDiv'));
+      chart.draw(dataTable, options);
+    }
+
+    // วาดกราฟใหม่อัตโนมัติเมื่อขนาดหน้าจอเปลี่ยน (Responsive)
+    window.addEventListener('resize', () => {
+      if (currentChartView === 'week' && cachedWeekData) {
+        drawSalesChart(cachedWeekData);
+      } else if (currentChartView === 'month' && cachedMonthData) {
+        drawSalesChart(cachedMonthData);
+      }
+    });
+  </script>
+
+</body>
+</html>

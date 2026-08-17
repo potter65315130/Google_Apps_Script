@@ -1,0 +1,448 @@
+<style>
+  /**
+   * style.css (เก็บในไฟล์ style.html)
+   * สไตล์หลักของระบบ Sales & Inventory Management System
+   * ออกแบบให้ทำงานร่วมกับ Bootstrap 5 แบบ Responsive
+   */
+
+  /* ==================== GLOBAL / ROOT VARIABLES ==================== */
+  :root {
+    --primary-color: #2563eb;
+    --primary-dark: #1d4ed8;
+    --secondary-color: #64748b;
+    --success-color: #16a34a;
+    --danger-color: #dc2626;
+    --warning-color: #f59e0b;
+    --info-color: #0891b2;
+    --sidebar-width: 250px;
+    --sidebar-bg: #1e293b;
+    --sidebar-text: #cbd5e1;
+    --topbar-height: 60px;
+    --body-bg: #f1f5f9;
+    --border-radius: 10px;
+    --transition-speed: 0.25s;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    background-color: var(--body-bg);
+    font-family: 'Sarabun', 'Segoe UI', Tahoma, sans-serif;
+    color: #1e293b;
+    overflow-x: hidden;
+  }
+
+  /* ==================== LOGIN PAGE ==================== */
+  .login-page-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--primary-color) 0%, #1e3a8a 100%);
+    padding: 20px;
+  }
+
+  .login-card {
+    background: #ffffff;
+    border-radius: var(--border-radius);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    width: 100%;
+    max-width: 420px;
+    padding: 40px 35px;
+  }
+
+  .login-logo {
+    width: 70px;
+    height: 70px;
+    background: var(--primary-color);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 15px auto;
+    font-size: 32px;
+    color: #fff;
+  }
+
+  .login-title {
+    text-align: center;
+    font-weight: 700;
+    margin-bottom: 5px;
+    color: #1e293b;
+  }
+
+  .login-subtitle {
+    text-align: center;
+    color: var(--secondary-color);
+    margin-bottom: 25px;
+    font-size: 14px;
+  }
+
+  .login-error-box {
+    display: none;
+  }
+
+  .login-error-box.show {
+    display: block;
+  }
+
+  /* ==================== SIDEBAR ==================== */
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--sidebar-width);
+    height: 100vh;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    z-index: 1030;
+    transition: transform var(--transition-speed) ease;
+    overflow-y: auto;
+  }
+
+  .app-sidebar .sidebar-brand {
+    padding: 18px 20px;
+    font-weight: 700;
+    font-size: 17px;
+    color: #ffffff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .app-sidebar .nav-link {
+    color: var(--sidebar-text);
+    padding: 12px 20px;
+    font-size: 14.5px;
+    border-left: 3px solid transparent;
+    transition: all var(--transition-speed) ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .app-sidebar .nav-link:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+  }
+
+  .app-sidebar .nav-link.active {
+    background: rgba(37, 99, 235, 0.2);
+    border-left-color: var(--primary-color);
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .app-sidebar .nav-link i {
+    width: 20px;
+    text-align: center;
+  }
+
+  /* ==================== TOPBAR ==================== */
+  .app-topbar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: var(--sidebar-width);
+    height: var(--topbar-height);
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    z-index: 1020;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    transition: left var(--transition-speed) ease;
+  }
+
+  .topbar-toggle-btn {
+    display: none;
+    border: none;
+    background: transparent;
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  .topbar-user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .topbar-user-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+  }
+
+  /* ==================== MAIN CONTENT ==================== */
+  .app-main-content {
+    margin-left: var(--sidebar-width);
+    margin-top: var(--topbar-height);
+    padding: 25px;
+    min-height: calc(100vh - var(--topbar-height));
+    transition: margin-left var(--transition-speed) ease;
+  }
+
+  /* ==================== DASHBOARD CARDS ==================== */
+  .stat-card {
+    border: none;
+    border-radius: var(--border-radius);
+    padding: 20px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+  }
+
+  .stat-card .stat-icon {
+    position: absolute;
+    right: 15px;
+    top: 15px;
+    font-size: 40px;
+    opacity: 0.35;
+  }
+
+  .stat-card .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+
+  .stat-card .stat-label {
+    font-size: 13px;
+    opacity: 0.9;
+  }
+
+  .stat-card.bg-primary-grad { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .stat-card.bg-success-grad { background: linear-gradient(135deg, #16a34a, #15803d); }
+  .stat-card.bg-warning-grad { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .stat-card.bg-info-grad { background: linear-gradient(135deg, #0891b2, #0e7490); }
+  .stat-card.bg-danger-grad { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+  .stat-card.bg-secondary-grad { background: linear-gradient(135deg, #64748b, #475569); }
+
+  /* ==================== CARDS / PANELS ==================== */
+  .content-card {
+    background: #ffffff;
+    border-radius: var(--border-radius);
+    border: 1px solid #e2e8f0;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .content-card .card-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+  }
+
+  /* ==================== TABLES ==================== */
+  .table-responsive-wrapper {
+    overflow-x: auto;
+  }
+
+  table.app-table thead {
+    background-color: #f8fafc;
+  }
+
+  table.app-table th {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: var(--secondary-color);
+    white-space: nowrap;
+  }
+
+  table.app-table td {
+    vertical-align: middle;
+    font-size: 14px;
+  }
+
+  .badge-stock-low {
+    background-color: var(--danger-color);
+  }
+
+  .badge-stock-ok {
+    background-color: var(--success-color);
+  }
+
+  /* ==================== BUTTONS ==================== */
+  .btn-primary-custom {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #fff;
+  }
+
+  .btn-primary-custom:hover {
+    background-color: var(--primary-dark);
+    border-color: var(--primary-dark);
+    color: #fff;
+  }
+
+  .action-btn-group .btn {
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+
+  /* ==================== SKELETON LOADING ==================== */
+  @keyframes skeleton-shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  .skeleton-bone {
+    background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+    border-radius: 6px;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .skeleton-text {
+    height: 14px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+  }
+
+  .skeleton-title {
+    height: 20px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+  }
+
+  .skeleton-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
+
+  .skeleton-btn {
+    height: 34px;
+    width: 80px;
+    border-radius: 6px;
+  }
+
+  .skeleton-card {
+    background: #ffffff;
+    border-radius: var(--border-radius);
+    border: 1px solid #e2e8f0;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .skeleton-chart-box {
+    width: 100%;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+  }
+
+  /* ==================== LOADING OVERLAY (REMOVED — ใช้ Inline Skeleton แทน) ==================== */
+
+  /* ==================== TOAST NOTIFICATION ==================== */
+  .toast-container-custom {
+    position: fixed;
+    top: 75px;
+    right: 20px;
+    z-index: 2050;
+  }
+
+  /* ==================== ORDER PAGE (PRODUCT SELECTOR) ==================== */
+  .product-select-item {
+    cursor: pointer;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+  }
+
+  .product-select-item:hover {
+    background-color: #eff6ff;
+    border-color: var(--primary-color);
+  }
+
+  .order-cart-empty {
+    text-align: center;
+    color: var(--secondary-color);
+    padding: 30px 10px;
+  }
+
+  /* ==================== RESPONSIVE ==================== */
+  @media (max-width: 991.98px) {
+    .app-sidebar {
+      transform: translateX(-100%);
+    }
+
+    .app-sidebar.show {
+      transform: translateX(0);
+    }
+
+    .app-topbar {
+      left: 0;
+    }
+
+    .app-main-content {
+      margin-left: 0;
+    }
+
+    .topbar-toggle-btn {
+      display: inline-block;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 1025;
+    }
+
+    .sidebar-backdrop.show {
+      display: block;
+    }
+  }
+
+  @media (max-width: 575.98px) {
+    .app-main-content {
+      padding: 15px;
+    }
+
+    .stat-card .stat-value {
+      font-size: 22px;
+    }
+  }
+
+  /* ==================== PRINT (สำหรับ Export PDF) ==================== */
+  @media print {
+    .app-sidebar,
+    .app-topbar,
+    .no-print {
+      display: none !important;
+    }
+
+    .app-main-content {
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+  }
+</style>

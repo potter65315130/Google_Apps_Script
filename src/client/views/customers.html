@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>จัดการลูกค้า - Sales & Inventory Management System</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <?!= include('style'); ?>
+</head>
+
+<body>
+
+
+
+
+  <div id="toastContainer" class="toast-container-custom"></div>
+  <div class="sidebar-backdrop" onclick="toggleSidebar()"></div>
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <nav class="app-sidebar">
+    <div class="sidebar-brand">
+      <i class="bi bi-box-seam-fill"></i> SIMS
+    </div>
+    <div class="nav flex-column py-2"> <a class="nav-link" href="#" data-page="dashboard"
+        onclick="redirectToPage('dashboard'); return false;">
+        <i class="bi bi-speedometer2"></i> Dashboard
+      </a>
+      <a class="nav-link" href="#" data-page="products" onclick="redirectToPage('products'); return false;"> <i
+          class="bi bi-box-seam"></i> จัดการสินค้า
+      </a>
+      <a class="nav-link" href="#" data-page="categories" onclick="redirectToPage('categories'); return false;"> <i
+          class="bi bi-tags-fill"></i> จัดการหมวดหมู่
+      </a>
+      <a class="nav-link" href="#" data-page="inventory" onclick="redirectToPage('inventory'); return false;"> <i
+          class="bi bi-boxes"></i> จัดการสต็อก
+      </a>
+      <a class="nav-link active" href="#" data-page="customers" onclick="redirectToPage('customers'); return false;"> <i
+          class="bi bi-people-fill"></i> จัดการลูกค้า
+      </a>
+      <a class="nav-link" href="#" data-page="orders" onclick="redirectToPage('orders'); return false;"> <i
+          class="bi bi-cart-fill"></i> จัดการออเดอร์
+      </a>
+      <a class="nav-link" href="#" data-page="reports" onclick="redirectToPage('reports'); return false;"> <i
+          class="bi bi-file-earmark-bar-graph-fill"></i> รายงาน
+      </a>
+      <a class="nav-link" data-perm="Users:view" href="#" data-page="users"
+        onclick="redirectToPage('users'); return false;"> <i class="bi bi-person-badge-fill"></i> จัดการผู้ใช้
+      </a>
+      <a class="nav-link" data-perm="Automation:view" href="#" data-page="automation"
+        onclick="redirectToPage('automation'); return false;"> <i class="bi bi-gear-wide-connected"></i> Automation
+      </a>
+      <hr class="text-secondary mx-3"> <a class="nav-link" href="#" onclick="handleLogout(); return false;">
+        <i class="bi bi-box-arrow-right"></i> ออกจากระบบ
+      </a>
+    </div>
+  </nav>
+
+  <!-- ==================== TOPBAR ==================== -->
+  <header class="app-topbar"> <button class="topbar-toggle-btn" onclick="toggleSidebar()">
+      <i class="bi bi-list"></i>
+    </button>
+    <h5 class="mb-0 d-none d-md-block">จัดการลูกค้า</h5>
+    <div class="topbar-user-info">
+      <div class="text-end d-none d-sm-block">
+        <div class="fw-semibold" id="currentUserName">-</div>
+        <div class="text-muted" style="font-size: 12px;" id="currentUserRole">-</div>
+      </div>
+      <div class="topbar-user-badge" id="currentUserBadge">U</div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="app-main-content">
+    <div class="content-card">
+      <div class="card-title-row flex-wrap gap-2">
+        <h6 class="mb-0"><i class="bi bi-people-fill me-1"></i> รายชื่อลูกค้าทั้งหมด</h6> <button
+          class="btn btn-primary-custom" data-perm="Customers:create" onclick="openCustomerModal(null)">
+          <i class="bi bi-plus-circle-fill me-1"></i> เพิ่มลูกค้า
+        </button>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="row g-2 mb-3">
+        <div class="col-md-6">
+          <div class="input-group"> <span class="input-group-text"><i class="bi bi-search"></i></span> <input
+              type="text" class="form-control" id="searchCustomerInput"
+              placeholder="ค้นหาชื่อ, เบอร์โทร, อีเมล หรือรหัสลูกค้า...">
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive-wrapper">
+        <table class="table app-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>รหัส</th>
+              <th>ชื่อลูกค้า</th>
+              <th>เบอร์โทร</th>
+              <th>อีเมล</th>
+              <th>ที่อยู่</th>
+              <th>อัปเดตล่าสุด</th>
+              <th class="text-center">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="customerTableBody">
+            <script>document.write(createTableSkeleton(5, 7));</script>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== MODAL: เพิ่ม/แก้ไขลูกค้า ==================== -->
+  <div class="modal fade" id="customerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="customerModalTitle">เพิ่มลูกค้าใหม่</h5> <button type="button" class="btn-close"
+            data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="customerForm" onsubmit="return false;">
+            <input type="hidden" id="customerIdInput">
+
+            <div class="mb-3"> <label class="form-label">ชื่อลูกค้า <span class="text-danger">*</span></label> <input
+                type="text" class="form-control" id="customerNameInput" required>
+            </div>
+
+            <div class="mb-3"> <label class="form-label">เบอร์โทรศัพท์</label>
+              <input type="text" class="form-control" id="customerPhoneInput" placeholder="เช่น 081-234-5678">
+            </div>
+
+            <div class="mb-3"> <label class="form-label">อีเมล</label>
+              <input type="email" class="form-control" id="customerEmailInput" placeholder="เช่น example@email.com">
+            </div>
+
+            <div class="mb-3"> <label class="form-label">ที่อยู่</label>
+              <textarea class="form-control" id="customerAddressInput" rows="2"></textarea>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer"> <button type="button" class="btn btn-outline-secondary"
+            data-bs-dismiss="modal">ยกเลิก</button> <button type="button" class="btn btn-primary-custom"
+            id="saveCustomerBtn" onclick="handleSaveCustomer()"> <i class="bi bi-check-circle-fill me-1"></i> บันทึก
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ยืนยันการลบ ==================== -->
+  <div class="modal fade" id="confirmDeleteCustomerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> ยืนยันการลบลูกค้า
+          </h5> <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body"> ต้องการลบลูกค้า"<span id="deleteCustomerName" class="fw-semibold"></span>" ใช่หรือไม่?
+          <p class="text-muted small mt-2 mb-0">หากลูกค้ารายนี้มีประวัติการสั่งซื้ออยู่ ระบบจะไม่อนุญาตให้ลบ</p>
+        </div>
+        <div class="modal-footer"> <button type="button" class="btn btn-outline-secondary"
+            data-bs-dismiss="modal">ยกเลิก</button> <button type="button" class="btn btn-danger"
+            id="confirmDeleteCustomerBtn" onclick="handleConfirmDeleteCustomer()"> <i class="bi bi-trash-fill me-1"></i>
+            ลบลูกค้า
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <?!= include('script'); ?>
+
+  <script>
+    /**
+     * customers.html - Client Script
+     * จัดการ CRUD ลูกค้าทั้งหมด: แสดงรายการ, ค้นหา, เพิ่ม, แก้ไข, ลบ
+     */
+
+    let customerModalInstance = null;
+    let confirmDeleteCustomerModalInstance = null;
+    let customerIdPendingDelete = null;
+    let customerSearchDebounceTimer = null;
+
+    /**
+     * ฟังก์ชันเริ่มต้นของหน้าจัดการลูกค้า
+     */
+    async function initCustomersPage() {
+      if (!guardPageAccess()) return;
+
+      renderCurrentUserInfo();
+      applyRoleBasedMenu();
+      setActiveSidebarMenu('customers');
+
+      customerModalInstance = new bootstrap.Modal(document.getElementById('customerModal'));
+      confirmDeleteCustomerModalInstance = new bootstrap.Modal(document.getElementById('confirmDeleteCustomerModal'));
+
+      showLoading();
+      try {
+        const token = getClientToken();
+        serverCall('validateSession', token).then(sessionCheck => {
+          if (!sessionCheck.success) {
+            clearClientSession();
+            redirectToPage('login');
+          }
+        });
+
+        await loadCustomerList();
+
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาดในการโหลดข้อมูล: ' + error.message, 'danger');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /**
+     * โหลดรายการลูกค้าทั้งหมดจาก Server และแสดงในตาราง
+     * @param {string} keyword - คำค้นหา (optional)
+     */
+    async function loadCustomerList(keyword) {
+      document.getElementById('customerTableBody').innerHTML = createTableSkeleton(5, 7);
+      const token = getClientToken();
+      const result = await serverCall('getCustomerList', token, keyword || '');
+
+      if (!result.success) {
+        showToast(result.message, 'danger');
+        return;
+      }
+
+      renderCustomerTable(result.data);
+    }
+
+    /**
+     * แสดงข้อมูลลูกค้าในตาราง
+     * @param {Array} customers - รายการลูกค้าที่ต้องการแสดง
+     */
+    function renderCustomerTable(customers) {
+      const tbody = document.getElementById('customerTableBody');
+      const currentUser = getClientUser();
+      const isAdmin = currentUser && currentUser.role === 'Admin';
+
+      if (!customers || customers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">ไม่พบข้อมูลลูกค้า</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = customers.map(c => {
+        const deleteBtn = isAdmin
+          ? `<button class="btn btn-sm btn-outline-danger" onclick="openDeleteCustomerConfirm('${escapeHtml(c.CustomerID)}', '${escapeHtml(c.CustomerName)}')" title="ลบ"> <i class="bi bi-trash-fill"></i>
+             </button>`
+          : '';
+
+        return `
+          <tr>
+            <td>${escapeHtml(c.CustomerID)}</td>
+            <td>${escapeHtml(c.CustomerName)}</td>
+            <td>${escapeHtml(c.Phone) || '-'}</td>
+            <td>${escapeHtml(c.Email) || '-'}</td>
+            <td>${escapeHtml(c.Address) || '-'}</td>
+            <td class="text-muted small">${formatDateThai(c.UpdatedAt || c.CreatedAt)}</td> <td class="text-center action-btn-group">
+              <button class="btn btn-sm btn-outline-primary" onclick='openCustomerModal(${JSON.stringify(c)})' title="แก้ไข"> <i class="bi bi-pencil-fill"></i>
+              </button>
+              ${deleteBtn}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /**
+     * เปิด Modal สำหรับเพิ่มหรือแก้ไขลูกค้า
+     * @param {Object|null} customer - ข้อมูลลูกค้า (null = โหมดเพิ่มใหม่, มีค่า = โหมดแก้ไข)
+     */
+    function openCustomerModal(customer) {
+      const form = document.getElementById('customerForm');
+      form.reset();
+
+      if (customer) {
+        document.getElementById('customerModalTitle').textContent = 'แก้ไขข้อมูลลูกค้า';
+        document.getElementById('customerIdInput').value = customer.CustomerID;
+        document.getElementById('customerNameInput').value = customer.CustomerName;
+        document.getElementById('customerPhoneInput').value = customer.Phone || '';
+        document.getElementById('customerEmailInput').value = customer.Email || '';
+        document.getElementById('customerAddressInput').value = customer.Address || '';
+      } else {
+        document.getElementById('customerModalTitle').textContent = 'เพิ่มลูกค้าใหม่';
+        document.getElementById('customerIdInput').value = '';
+      }
+
+      customerModalInstance.show();
+    }
+
+    /**
+     * บันทึกข้อมูลลูกค้า (ตัดสินใจว่าเป็นการเพิ่มใหม่หรือแก้ไข จาก customerIdInput)
+     */
+    async function handleSaveCustomer() {
+      const customerId = document.getElementById('customerIdInput').value;
+      const customerName = document.getElementById('customerNameInput').value.trim();
+      const phone = document.getElementById('customerPhoneInput').value.trim();
+      const email = document.getElementById('customerEmailInput').value.trim();
+      const address = document.getElementById('customerAddressInput').value.trim();
+
+      if (!customerName) {
+        showToast('กรุณากรอกชื่อลูกค้า', 'warning');
+        return;
+      }
+
+      const customerData = {
+        customerName: customerName,
+        phone: phone,
+        email: email,
+        address: address
+      };
+
+      const saveBtn = document.getElementById('saveCustomerBtn');
+      saveBtn.disabled = true;
+      showLoading();
+
+      try {
+        const token = getClientToken();
+        let result;
+
+        if (customerId) {
+          result = await serverCall('updateCustomer', token, customerId, customerData);
+        } else {
+          result = await serverCall('createCustomer', token, customerData);
+        }
+
+        if (result.success) {
+          showToast(result.message, 'success');
+          customerModalInstance.hide();
+          await loadCustomerList(document.getElementById('searchCustomerInput').value);
+        } else {
+          showToast(result.message, 'danger');
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        saveBtn.disabled = false;
+        hideLoading();
+      }
+    }
+
+    /**
+     * เปิด Modal ยืนยันการลบลูกค้า
+     * @param {string} customerId - รหัสลูกค้าที่ต้องการลบ
+     * @param {string} customerName - ชื่อลูกค้า (แสดงยืนยัน)
+     */
+    function openDeleteCustomerConfirm(customerId, customerName) {
+      customerIdPendingDelete = customerId;
+      document.getElementById('deleteCustomerName').textContent = customerName;
+      confirmDeleteCustomerModalInstance.show();
+    }
+
+    /**
+     * ดำเนินการลบลูกค้าหลังจากผู้ใช้ยืนยันแล้ว
+     */
+    async function handleConfirmDeleteCustomer() {
+      if (!customerIdPendingDelete) return;
+
+      const btn = document.getElementById('confirmDeleteCustomerBtn');
+      btn.disabled = true;
+      showLoading();
+
+      try {
+        const token = getClientToken();
+        const result = await serverCall('deleteCustomer', token, customerIdPendingDelete);
+
+        if (result.success) {
+          showToast(result.message, 'success');
+          confirmDeleteCustomerModalInstance.hide();
+          await loadCustomerList(document.getElementById('searchCustomerInput').value);
+        } else {
+          showToast(result.message, 'danger');
+          confirmDeleteCustomerModalInstance.hide();
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        hideLoading();
+        customerIdPendingDelete = null;
+      }
+    }
+
+    // ค้นหาแบบ Real-time พร้อม Debounce
+    document.getElementById('searchCustomerInput').addEventListener('input', (e) => {
+      clearTimeout(customerSearchDebounceTimer);
+      const keyword = e.target.value;
+      customerSearchDebounceTimer = setTimeout(() => {
+        loadCustomerList(keyword);
+      }, 400);
+    });
+
+    // เริ่มต้นหน้า
+    initCustomersPage();
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Automation - Sales & Inventory Management System</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <?!= include('style'); ?>
+
+  <style>
+    /* ==================== AUTOMATION PAGE STYLES ==================== */
+    .automation-card {
+      background: #ffffff;
+      border-radius: var(--border-radius);
+      border: 1px solid #e2e8f0;
+      padding: 24px;
+      margin-bottom: 20px;
+      transition: box-shadow 0.2s ease;
+    }
+    .automation-card:hover {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+    .automation-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .automation-card-header h6 {
+      margin: 0;
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .automation-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .automation-meta-item {
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .automation-meta-item .meta-label {
+      font-size: 12px;
+      color: var(--secondary-color);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .automation-meta-item .meta-value {
+      font-size: 14px;
+      font-weight: 500;
+      color: #1e293b;
+      word-break: break-all;
+    }
+    .badge-status-enabled {
+      background: var(--success-color);
+      color: #fff;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+    .badge-status-disabled {
+      background: var(--secondary-color);
+      color: #fff;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+    .badge-status-not-installed {
+      background: var(--danger-color);
+      color: #fff;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+    .badge-last-success {
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .badge-last-error {
+      background: #fee2e2;
+      color: #b91c1c;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .badge-last-skipped {
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .badge-last-disabled {
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .automation-warning {
+      background: #fffbeb;
+      border: 1px solid #fbbf24;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #92400e;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .automation-error-detail {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #991b1b;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .section-header h6 {
+      margin: 0;
+      font-weight: 700;
+    }
+    .trigger-count-badge {
+      background: var(--primary-color);
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+    .settings-form-group {
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .settings-form-group label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--secondary-color);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .toggle-switch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .toggle-switch .form-check-input {
+      width: 42px;
+      height: 22px;
+      cursor: pointer;
+    }
+    .toggle-switch .form-check-input:checked {
+      background-color: var(--success-color);
+      border-color: var(--success-color);
+    }
+    .btn-action-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .empty-state {
+      text-align: center;
+      color: var(--secondary-color);
+      padding: 40px 20px;
+    }
+    .empty-state i {
+      font-size: 48px;
+      opacity: 0.3;
+    }
+  </style>
+</head>
+<body>
+
+
+
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container-custom"></div> <div class="sidebar-backdrop" onclick="toggleSidebar()"></div>
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <nav class="app-sidebar"> <div class="sidebar-brand">
+      <i class="bi bi-box-seam-fill"></i> SIMS
+    </div>
+    <div class="nav flex-column py-2"> <a class="nav-link" href="#" data-page="dashboard" onclick="redirectToPage('dashboard'); return false;">
+        <i class="bi bi-speedometer2"></i> Dashboard
+      </a>
+      <a class="nav-link" href="#" data-page="products" onclick="redirectToPage('products'); return false;"> <i class="bi bi-box-seam"></i> จัดการสินค้า
+      </a>
+      <a class="nav-link" href="#" data-page="categories" onclick="redirectToPage('categories'); return false;"> <i class="bi bi-tags-fill"></i> จัดการหมวดหมู่
+      </a>
+      <a class="nav-link" href="#" data-page="inventory" onclick="redirectToPage('inventory'); return false;"> <i class="bi bi-boxes"></i> จัดการสต็อก
+      </a>
+      <a class="nav-link" href="#" data-page="customers" onclick="redirectToPage('customers'); return false;"> <i class="bi bi-people-fill"></i> จัดการลูกค้า
+      </a>
+      <a class="nav-link" href="#" data-page="orders" onclick="redirectToPage('orders'); return false;"> <i class="bi bi-cart-fill"></i> จัดการออเดอร์
+      </a>
+      <a class="nav-link" href="#" data-page="reports" onclick="redirectToPage('reports'); return false;"> <i class="bi bi-file-earmark-bar-graph-fill"></i> รายงาน
+      </a>
+      <a class="nav-link" data-perm="Users:view" href="#" data-page="users" onclick="redirectToPage('users'); return false;"> <i class="bi bi-person-badge-fill"></i> จัดการผู้ใช้
+      </a>
+      <a class="nav-link active" data-perm="Automation:view" href="#" data-page="automation" onclick="redirectToPage('automation'); return false;"> <i class="bi bi-gear-wide-connected"></i> Automation
+      </a>
+      <hr class="text-secondary mx-3"> <a class="nav-link" href="#" onclick="handleLogout(); return false;">
+        <i class="bi bi-box-arrow-right"></i> ออกจากระบบ
+      </a>
+    </div>
+  </nav>
+
+  <!-- ==================== TOPBAR ==================== -->
+  <header class="app-topbar"> <button class="topbar-toggle-btn" onclick="toggleSidebar()">
+      <i class="bi bi-list"></i>
+    </button>
+    <h5 class="mb-0 d-none d-md-block"><i class="bi bi-gear-wide-connected me-2"></i>Automation Management</h5> <div class="topbar-user-info">
+      <div class="text-end d-none d-sm-block"> <div class="fw-semibold" id="currentUserName">-</div>
+        <div class="text-muted" style="font-size: 12px;" id="currentUserRole">-</div>
+      </div>
+      <div class="topbar-user-badge" id="currentUserBadge">U</div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="app-main-content">
+
+    <!-- Section 1: Trigger Management Controls -->
+    <div class="content-card" data-perm="Automation:manage" id="triggerManagementSection">
+      <div class="card-title-row flex-wrap gap-2">
+        <div class="section-header">
+          <h6><i class="bi bi-lightning-charge-fill me-1 text-warning"></i> Trigger Management</h6>
+          <span class="trigger-count-badge" id="triggerCountBadge">0 / 2</span>
+        </div>
+        <div class="btn-action-group">
+          <button class="btn btn-primary-custom btn-sm" id="btnInstallTriggers" onclick="installTriggers()">
+            <i class="bi bi-download me-1"></i> Install Triggers
+          </button>
+          <button class="btn btn-outline-secondary btn-sm" id="btnReinstallTriggers" onclick="reinstallTriggers()">
+            <i class="bi bi-arrow-repeat me-1"></i> Reinstall Triggers
+          </button>
+        </div>
+      </div>
+      <div class="text-muted" style="font-size: 13px;">
+        <i class="bi bi-info-circle me-1"></i> ติดตั้ง Time-driven Triggers สำหรับ Automation ทั้งหมด — ระบบจะตรวจสอบ Trigger ซ้ำอัตโนมัติ
+      </div>
+    </div>
+
+    <!-- Section 2: Automation Status Cards -->
+    <div id="automationCardsContainer">
+      <script>document.write(createAutomationCardSkeleton(2));</script>
+    </div>
+
+    <!-- Section 3: Manual Run -->
+    <div class="content-card" data-perm="Automation:manage" id="manualRunSection">
+      <div class="section-header">
+        <h6><i class="bi bi-play-circle-fill me-1 text-primary"></i> Manual Run</h6>
+      </div>
+      <div class="btn-action-group">
+        <button class="btn btn-outline-primary btn-sm" id="btnManualReport" onclick="runDailyReport()">
+          <i class="bi bi-envelope-fill me-1"></i> ส่งรายงานเดี๋ยวนี้
+        </button>
+        <button class="btn btn-outline-success btn-sm" id="btnManualBackup" onclick="runBackup()">
+          <i class="bi bi-cloud-arrow-up-fill me-1"></i> Backup เดี๋ยวนี้
+        </button>
+      </div>
+      <div class="text-muted mt-2" style="font-size: 13px;">
+        <i class="bi bi-info-circle me-1"></i> สั่ง Automation ให้ทำงานทันที โดยไม่ต้องรอ Scheduled Trigger
+      </div>
+    </div>
+
+    <!-- Section 4: Settings -->
+    <div class="content-card" data-perm="Automation:manage" id="settingsSection">
+      <div class="section-header">
+        <h6><i class="bi bi-sliders me-1 text-info"></i> Settings</h6>
+      </div>
+
+      <!-- Email Settings -->
+      <div class="settings-form-group">
+        <label for="reportEmailInput" class="form-label">อีเมลผู้รับรายงาน (Daily Sales Report)</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-envelope-at"></i></span>
+          <input type="email" class="form-control" id="reportEmailInput" placeholder="example@company.com">
+          <button class="btn btn-primary-custom" id="btnSaveEmail" onclick="saveReportEmail()">
+            <i class="bi bi-check-lg me-1"></i> บันทึก
+          </button>
+        </div>
+        <div class="form-text" id="emailHelpText">ระบบจะส่งรายงานยอดขายประจำวันไปยังอีเมลนี้ ทุกวันเวลา 08:00 น.</div>
+      </div>
+
+      <!-- Retention Days Settings -->
+      <div class="settings-form-group">
+        <label for="retentionDaysInput" class="form-label">จำนวนวันเก็บ Backup (Retention Days)</label>
+        <div class="input-group" style="max-width: 320px;">
+          <span class="input-group-text"><i class="bi bi-calendar-range"></i></span>
+          <input type="number" class="form-control" id="retentionDaysInput" min="1" max="365" placeholder="30">
+          <span class="input-group-text">วัน</span>
+          <button class="btn btn-primary-custom" id="btnSaveRetention" onclick="saveRetentionDays()">
+            <i class="bi bi-check-lg me-1"></i> บันทึก
+          </button>
+        </div>
+        <div class="form-text">Backup ที่เก่ากว่าจำนวนวันที่กำหนดจะถูกลบอัตโนมัติ (1-365 วัน)</div>
+      </div>
+
+      <!-- Enable/Disable Toggles -->
+      <div class="mt-3">
+        <label class="form-label mb-2" style="font-size: 13px; font-weight: 600; color: var(--secondary-color); text-transform: uppercase; letter-spacing: 0.3px;">เปิด/ปิด Automation</label>
+        <div class="toggle-switch" id="toggleDailyReport">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="toggleDailyReportInput" onchange="toggleEnabled('DAILY_SALES_REPORT', this.checked)">
+          </div>
+          <div>
+            <div style="font-size: 14px; font-weight: 600;">Daily Sales Report</div>
+            <div style="font-size: 12px; color: var(--secondary-color);">ส่งรายงานยอดขายประจำวันทาง Email</div>
+          </div>
+        </div>
+        <div class="toggle-switch" id="toggleBackup">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="toggleBackupInput" onchange="toggleEnabled('SPREADSHEET_BACKUP', this.checked)">
+          </div>
+          <div>
+            <div style="font-size: 14px; font-weight: 600;">Spreadsheet Backup</div>
+            <div style="font-size: 12px; color: var(--secondary-color);">สำรองข้อมูล Spreadsheet ลง Google Drive</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== SCRIPTS ==================== -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <?!= include('script'); ?>
+
+  <script>
+    // ==================== PAGE INITIALIZATION ====================
+
+    async function initAutomationPage() {
+      if (!guardPageAccess()) return;
+      renderCurrentUserInfo();
+      applyRoleBasedMenu();
+      setActiveSidebarMenu('automation');
+
+      showLoading();
+      try {
+        const token = getClientToken();
+        serverCall('validateSession', token).then(sessionCheck => {
+          if (!sessionCheck.success) {
+            clearClientSession();
+            redirectToPage('login');
+          }
+        });
+
+        // ตรวจสอบว่ามี Automation:view permission
+        if (!hasPermission('Automation', 'view')) {
+          showToast('คุณไม่มีสิทธิ์เข้าถึงหน้านี้', 'danger');
+          setTimeout(() => redirectToPage('dashboard'), 1500);
+          return;
+        }
+
+        await loadAutomationStatus();
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // ==================== LOAD AUTOMATION STATUS ====================
+
+    async function loadAutomationStatus() {
+      document.getElementById('automationCardsContainer').innerHTML = createAutomationCardSkeleton(2);
+      const token = getClientToken();
+      const result = await serverCall('getAutomationStatus', token);
+
+      if (!result.success) {
+        showToast(result.message, 'danger');
+        document.getElementById('automationCardsContainer').innerHTML =
+          '<div class="empty-state"><i class="bi bi-exclamation-triangle d-block mb-3"></i><p>' + escapeHtml(result.message) + '</p></div>';
+        return;
+      }
+
+      renderAutomationCards(result.data);
+      renderTriggerCount(result.data);
+      renderSettings(result.data);
+    }
+
+    // ==================== RENDER AUTOMATION CARDS ====================
+
+    function renderAutomationCards(data) {
+      const container = document.getElementById('automationCardsContainer');
+      if (!data || !data.automations || data.automations.length === 0) {
+        container.innerHTML = '<div class="empty-state"><i class="bi bi-gear-wide-connected d-block mb-3"></i><p>ไม่พบข้อมูล Automation</p></div>';
+        return;
+      }
+
+      container.innerHTML = data.automations.map(item => renderAutomationCard(item)).join('');
+    }
+
+    function renderAutomationCard(item) {
+      const statusBadgeClass = item.status === 'Enabled' ? 'badge-status-enabled'
+        : item.status === 'Disabled' ? 'badge-status-disabled'
+        : item.status === 'Error' ? 'badge-last-error'
+        : 'badge-status-not-installed';
+
+      const statusIcon = item.status === 'Enabled' ? 'bi-check-circle-fill'
+        : item.status === 'Disabled' ? 'bi-pause-circle-fill'
+        : item.status === 'Error' ? 'bi-exclamation-triangle-fill'
+        : 'bi-x-circle-fill';
+
+      const cardIcon = item.id === 'DAILY_SALES_REPORT' ? 'bi-envelope-paper-fill text-primary' : 'bi-cloud-arrow-up-fill text-success';
+
+      // Build meta items
+      let metaHtml = '';
+
+      // Schedule
+      metaHtml += buildMetaItem('Schedule', '<i class="bi bi-clock me-1"></i>' + escapeHtml(item.schedule));
+
+      // Timezone
+      metaHtml += buildMetaItem('Timezone', escapeHtml(item.timezone || '-'));
+
+      // Last Run
+      metaHtml += buildMetaItem('Last Run', item.lastRun ? formatDateTimeThai(item.lastRun) : '<span class="text-muted">ยังไม่เคยรัน</span>');
+
+      // Last Status
+      if (item.lastStatus) {
+        const lastStatusBadge = item.lastStatus === 'Success' ? 'badge-last-success'
+          : item.lastStatus === 'Error' ? 'badge-last-error'
+          : item.lastStatus === 'Skipped' ? 'badge-last-skipped'
+          : 'badge-last-disabled';
+        metaHtml += buildMetaItem('Last Status', '<span class="' + lastStatusBadge + '">' + escapeHtml(item.lastStatus) + '</span>');
+      } else {
+        metaHtml += buildMetaItem('Last Status', '<span class="text-muted">-</span>');
+      }
+
+      // Report-specific: Recipient Email
+      if (item.id === 'DAILY_SALES_REPORT') {
+        metaHtml += buildMetaItem('Recipient Email', item.recipientEmail
+          ? '<i class="bi bi-envelope-check text-success me-1"></i>' + escapeHtml(item.recipientEmail)
+          : '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>ยังไม่ได้ตั้งค่า</span>');
+      }
+
+      // Backup-specific: Folder + Retention
+      if (item.id === 'SPREADSHEET_BACKUP') {
+        metaHtml += buildMetaItem('Backup Folder', '<i class="bi bi-folder-fill text-warning me-1"></i>' + escapeHtml(item.backupFolder || 'SIMS_Backups'));
+        metaHtml += buildMetaItem('Retention', escapeHtml(String(item.retentionDays || 30)) + ' วัน');
+      }
+
+      // Warning
+      let warningHtml = '';
+      if (item.warning) {
+        warningHtml = '<div class="automation-warning"><i class="bi bi-exclamation-triangle-fill"></i><span>' + escapeHtml(item.warning) + '</span></div>';
+      }
+
+      // Last Error
+      let errorHtml = '';
+      if (item.lastError) {
+        errorHtml = '<div class="automation-error-detail"><i class="bi bi-bug-fill mt-1"></i><div><strong>Error ล่าสุด:</strong><br>' + escapeHtml(item.lastError) + '</div></div>';
+      }
+
+      return `
+        <div class="automation-card" id="card-${item.id}">
+          <div class="automation-card-header">
+            <h6><i class="bi ${cardIcon} me-1"></i> ${escapeHtml(item.name)}</h6>
+            <span class="${statusBadgeClass}"><i class="bi ${statusIcon} me-1"></i>${escapeHtml(item.status)}</span>
+          </div>
+          <p class="text-muted mb-3" style="font-size: 13px;">${escapeHtml(item.description)}</p>
+          <div class="automation-meta">
+            ${metaHtml}
+          </div>
+          ${warningHtml}
+          ${errorHtml}
+        </div>
+      `;
+    }
+
+    function buildMetaItem(label, valueHtml) {
+      return `
+        <div class="automation-meta-item">
+          <div class="meta-label">${escapeHtml(label)}</div>
+          <div class="meta-value">${valueHtml}</div>
+        </div>
+      `;
+    }
+
+    function formatDateTimeThai(dateValue) {
+      if (!dateValue) return '-';
+      const date = new Date(dateValue);
+      if (isNaN(date.getTime())) return escapeHtml(String(dateValue));
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = date.getFullYear();
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      return `${day}/${month}/${year} ${hours}:${minutes}`;
+    }
+
+    // ==================== RENDER TRIGGER COUNT ====================
+
+    function renderTriggerCount(data) {
+      const badge = document.getElementById('triggerCountBadge');
+      if (badge && data) {
+        badge.textContent = (data.installedCount || 0) + ' / 2';
+        if (data.allInstalled) {
+          badge.style.background = 'var(--success-color)';
+        } else if (data.installedCount > 0) {
+          badge.style.background = 'var(--warning-color)';
+        } else {
+          badge.style.background = 'var(--danger-color)';
+        }
+      }
+    }
+
+    // ==================== RENDER SETTINGS ====================
+
+    function renderSettings(data) {
+      if (!data || !data.automations) return;
+
+      data.automations.forEach(item => {
+        // Populate email input
+        if (item.id === 'DAILY_SALES_REPORT') {
+          const emailInput = document.getElementById('reportEmailInput');
+          if (emailInput && item.recipientEmail) {
+            emailInput.value = item.recipientEmail;
+          }
+          const toggle = document.getElementById('toggleDailyReportInput');
+          if (toggle) toggle.checked = item.enabled;
+        }
+
+        // Populate retention + backup toggle
+        if (item.id === 'SPREADSHEET_BACKUP') {
+          const retInput = document.getElementById('retentionDaysInput');
+          if (retInput && item.retentionDays) {
+            retInput.value = item.retentionDays;
+          }
+          const toggle = document.getElementById('toggleBackupInput');
+          if (toggle) toggle.checked = item.enabled;
+        }
+      });
+    }
+
+    // ==================== TRIGGER MANAGEMENT ====================
+
+    async function installTriggers() {
+      const btn = document.getElementById('btnInstallTriggers');
+      btn.disabled = true;
+      showLoading();
+
+      try {
+        const token = getClientToken();
+        const result = await serverCall('installAutomationTriggers', token);
+
+        if (result.success) {
+          showToast(result.message || 'ติดตั้ง Triggers สำเร็จ', 'success');
+          await loadAutomationStatus();
+        } else {
+          showToast(result.message, 'danger');
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        hideLoading();
+      }
+    }
+
+    async function reinstallTriggers() {
+      if (!confirm('ยืนยันการติดตั้ง Triggers ใหม่ทั้งหมด?\n\nระบบจะลบ Automation Triggers เดิมทั้งหมดแล้วสร้างใหม่')) return;
+
+      const btn = document.getElementById('btnReinstallTriggers');
+      btn.disabled = true;
+      showLoading();
+
+      try {
+        const token = getClientToken();
+        const result = await serverCall('reinstallAutomationTriggers', token);
+
+        if (result.success) {
+          showToast(result.message || 'ติดตั้ง Triggers ใหม่สำเร็จ', 'success');
+          await loadAutomationStatus();
+        } else {
+          showToast(result.message, 'danger');
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        hideLoading();
+      }
+    }
+
+    // ==================== MANUAL RUN ====================
+
+    async function runDailyReport() {
+      if (!confirm('ยืนยันการส่งรายงานยอดขายประจำวันทันที?')) return;
+
+      const btn = document.getElementById('btnManualReport');
+      btn.disabled = true;
+      showLoading();
+
+      try {
+        const token = getClientToken();
+        const result = await serverCall('manualSendDailyReport', token);
+
+        if (result.success) {
+          showToast(result.message || 'ส่งรายงานสำเร็จ', 'success');
+          await loadAutomationStatus();
+        } else {
+          showToast(result.message, 'danger');
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        hideLoading();
+      }
+    }
+
+    async function runBackup() {
+      if (!confirm('ยืนยันการสำรองข้อมูลทันที?')) return;
+
+      const btn = document.getElementById('btnManualBackup');
+      btn.disabled = true;
+      showLoading();
+
+      try {
+        const token = getClientToken();
+        const result = await serverCall('manualBackupData', token);
+
+        if (result.success) {
+          showToast(result.message || 'สำรองข้อมูลสำเร็จ', 'success');
+          await loadAutomationStatus();
+        } else {
+          showToast(result.message, 'danger');
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        hideLoading();
+      }
+    }
+
+    // ==================== SETTINGS ====================
+
+    async function saveReportEmail() {
+      const emailInput = document.getElementById('reportEmailInput');
+      const email = emailInput.value.trim();
+
+      if (!email) {
+        showToast('กรุณากรอกอีเมลผู้รับรายงาน', 'warning');
+        emailInput.focus();
+        return;
+      }
+
+      // Client-side email validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        showToast('รูปแบบอีเมลไม่ถูกต้อง', 'warning');
+        emailInput.focus();
+        return;
+      }
+
+      if (email === 'your-email@example.com') {
+        showToast('กรุณาใช้อีเมลจริง ห้ามใช้ placeholder', 'warning');
+        emailInput.focus();
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveEmail');
+      btn.disabled = true;
+      showLoading();
+
+      try {
+        const token = getClientToken();
+        const result = await serverCall('setAutomationReportEmail', token, email);
+
+        if (result.success) {
+          showToast(result.message || 'บันทึกอีเมลสำเร็จ', 'success');
+          await loadAutomationStatus();
+        } else {
+          showToast(result.message, 'danger');
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        hideLoading();
+      }
+    }
+
+    async function saveRetentionDays() {
+      const retInput = document.getElementById('retentionDaysInput');
+      const days = parseInt(retInput.value, 10);
+
+      if (isNaN(days) || days < 1 || days > 365) {
+        showToast('จำนวนวันต้องเป็นตัวเลขระหว่าง 1 ถึง 365', 'warning');
+        retInput.focus();
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveRetention');
+      btn.disabled = true;
+      showLoading();
+
+      try {
+        const token = getClientToken();
+        const result = await serverCall('setAutomationRetentionDays', token, days);
+
+        if (result.success) {
+          showToast(result.message || 'บันทึก Retention Days สำเร็จ', 'success');
+          await loadAutomationStatus();
+        } else {
+          showToast(result.message, 'danger');
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        hideLoading();
+      }
+    }
+
+    async function toggleEnabled(automationId, enabled) {
+      const label = automationId === 'DAILY_SALES_REPORT' ? 'Daily Sales Report' : 'Spreadsheet Backup';
+      const action = enabled ? 'เปิด' : 'ปิด';
+
+      if (!confirm(`ยืนยันการ${action} ${label}?`)) {
+        // Revert checkbox
+        const inputId = automationId === 'DAILY_SALES_REPORT' ? 'toggleDailyReportInput' : 'toggleBackupInput';
+        document.getElementById(inputId).checked = !enabled;
+        return;
+      }
+
+      showLoading();
+
+      try {
+        const token = getClientToken();
+        const result = await serverCall('toggleAutomationEnabled', token, automationId, enabled);
+
+        if (result.success) {
+          showToast(result.message || `${action} ${label} สำเร็จ`, 'success');
+          await loadAutomationStatus();
+        } else {
+          showToast(result.message, 'danger');
+          // Revert checkbox on failure
+          const inputId = automationId === 'DAILY_SALES_REPORT' ? 'toggleDailyReportInput' : 'toggleBackupInput';
+          document.getElementById(inputId).checked = !enabled;
+        }
+      } catch (error) {
+        showToast('เกิดข้อผิดพลาด: ' + error.message, 'danger');
+        // Revert checkbox on error
+        const inputId = automationId === 'DAILY_SALES_REPORT' ? 'toggleDailyReportInput' : 'toggleBackupInput';
+        document.getElementById(inputId).checked = !enabled;
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // ==================== INIT ====================
+    initAutomationPage();
+  </script>
+
+</body>
+</html>

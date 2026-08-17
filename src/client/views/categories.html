@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>จัดการหมวดหมู่สินค้า - Sales & Inventory</title>
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Google Font ภาษาไทย -->
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <?!= include('style'); ?>
+</head>
+<body>
+
+
+
+
+  <div id="toastContainer" class="toast-container-custom"></div> <div class="sidebar-backdrop" onclick="toggleSidebar()"></div>
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <nav class="app-sidebar"> <div class="sidebar-brand">
+      <i class="bi bi-box-seam-fill"></i> SIMS
+    </div>
+    <div class="nav flex-column py-2"> <a class="nav-link" href="#" data-page="dashboard" onclick="redirectToPage('dashboard'); return false;">
+        <i class="bi bi-speedometer2"></i> Dashboard
+      </a>
+      <a class="nav-link" href="#" data-page="products" onclick="redirectToPage('products'); return false;"> <i class="bi bi-box-seam"></i> จัดการสินค้า
+      </a>
+      <a class="nav-link active" href="#" data-page="categories" onclick="redirectToPage('categories'); return false;"> <i class="bi bi-tags-fill"></i> จัดการหมวดหมู่
+      </a>
+      <a class="nav-link" href="#" data-page="inventory" onclick="redirectToPage('inventory'); return false;"> <i class="bi bi-boxes"></i> จัดการสต็อก
+      </a>
+      <a class="nav-link" href="#" data-page="customers" onclick="redirectToPage('customers'); return false;"> <i class="bi bi-people-fill"></i> จัดการลูกค้า
+      </a>
+      <a class="nav-link" href="#" data-page="orders" onclick="redirectToPage('orders'); return false;"> <i class="bi bi-cart-fill"></i> จัดการออเดอร์
+      </a>
+      <a class="nav-link" href="#" data-page="reports" onclick="redirectToPage('reports'); return false;"> <i class="bi bi-file-earmark-bar-graph-fill"></i> รายงาน
+      </a>
+      <a class="nav-link" data-perm="Users:view" href="#" data-page="users" onclick="redirectToPage('users'); return false;"> <i class="bi bi-person-badge-fill"></i> จัดการผู้ใช้
+      </a>
+      <a class="nav-link" data-perm="Automation:view" href="#" data-page="automation" onclick="redirectToPage('automation'); return false;"> <i class="bi bi-gear-wide-connected"></i> Automation
+      </a>
+      <hr class="text-secondary mx-3"> <a class="nav-link" href="#" onclick="handleLogout(); return false;">
+        <i class="bi bi-box-arrow-right"></i> ออกจากระบบ
+      </a>
+    </div>
+  </nav>
+
+  <!-- ==================== TOPBAR ==================== -->
+  <header class="app-topbar"> <button class="topbar-toggle-btn" onclick="toggleSidebar()">
+      <i class="bi bi-list"></i>
+    </button>
+    <h5 class="mb-0 d-none d-md-block">จัดการหมวดหมู่</h5> <div class="topbar-user-info">
+      <div class="text-end d-none d-sm-block"> <div class="fw-semibold" id="currentUserName">-</div>
+        <div class="text-muted" style="font-size: 12px;" id="currentUserRole">-</div>
+      </div>
+      <div class="topbar-user-badge" id="currentUserBadge">U</div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="app-main-content"> <div class="content-card">
+      <div class="card-title-row flex-wrap gap-2"> <h6 class="mb-0"><i class="bi bi-tags-fill me-1"></i> รายการหมวดหมู่ทั้งหมด</h6> <button class="btn btn-primary-custom" data-perm="Categories:create" onclick="openCreateModal()">
+          <i class="bi bi-plus-circle-fill me-1"></i> เพิ่มหมวดหมู่
+        </button>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="row g-2 mb-3"> <div class="col-md-6">
+          <div class="input-group"> <span class="input-group-text"><i class="bi bi-search"></i></span> <input type="text" id="searchInput" class="form-control" placeholder="ค้นหาหมวดหมู่...">
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive-wrapper"> <table class="table app-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>รหัส</th>
+              <th>ชื่อหมวดหมู่</th>
+              <th>รายละเอียด</th>
+              <th class="text-center">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="categoryTableBody">
+            <script>document.write(createTableSkeleton(5, 4));</script>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+  <!-- Modal สร้าง/แก้ไขหมวดหมู่ -->
+  <div class="modal fade" id="categoryModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static"> <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content"> <div class="modal-header">
+          <h5 class="modal-title" id="categoryModalLabel">เพิ่มหมวดหมู่</h5> <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="categoryForm" onsubmit="return false;">
+          <div class="modal-body"> <input type="hidden" id="categoryId">
+            
+            <div class="mb-3"> <label class="form-label">ชื่อหมวดหมู่ <span class="text-danger">*</span></label> <input type="text" class="form-control" id="categoryName" required placeholder="เช่น เครื่องดื่ม, ของใช้">
+            </div>
+            
+            <div class="mb-3"> <label class="form-label">รายละเอียด (ตัวเลือก)</label>
+              <textarea class="form-control" id="description" rows="3" placeholder="คำอธิบายเพิ่มเติมเกี่ยวกับหมวดหมู่นี้"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer"> <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button> <button type="submit" class="btn btn-primary-custom" id="saveBtn"> <i class="bi bi-check-circle-fill me-1"></i> <span id="saveBtnText">บันทึก</span> <span id="saveBtnSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <?!= include('script'); ?>
+
+  <script>
+    let categoryModal;
+    let allCategories = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!guardPageAccess()) return;
+      renderCurrentUserInfo();
+      setActiveSidebarMenu('categories');
+      applyRoleBasedMenu(); // ซ่อนเมนู/ปุ่ม static ทันที
+      
+      categoryModal = new bootstrap.Modal(document.getElementById('categoryModal'));
+      
+      loadCategories();
+
+      // Search event
+      document.getElementById('searchInput').addEventListener('input', function(e) {
+        const keyword = e.target.value.trim().toLowerCase();
+        renderTable(keyword);
+      });
+
+      // Form submit
+      document.getElementById('categoryForm').addEventListener('submit', handleSaveCategory);
+    });
+
+    async function loadCategories() {
+      const tbody = document.getElementById('categoryTableBody');
+      tbody.innerHTML = createTableSkeleton(5, 4);
+      
+      try {
+        const result = await serverCall('getCategoryList', getClientToken());
+        if (result.success) {
+          allCategories = result.data;
+          renderTable();
+        } else {
+          tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger py-4">เกิดข้อผิดพลาด: ${result.message}</td></tr>`;
+        }
+      } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger py-4">ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้</td></tr>`;
+      }
+    }
+
+    function renderTable(keyword = '') {
+      const tbody = document.getElementById('categoryTableBody');
+      
+      let filtered = allCategories;
+      if (keyword) {
+        filtered = allCategories.filter(c => 
+          String(c.CategoryName).toLowerCase().includes(keyword) || 
+          String(c.CategoryID).toLowerCase().includes(keyword)
+        );
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-5 text-muted">ไม่พบข้อมูลหมวดหมู่</td></tr>`;
+        return;
+      }
+
+      let html = '';
+      filtered.forEach(c => {
+        html += `
+          <tr>
+            <td><span class="badge bg-light text-dark border">${c.CategoryID}</span></td> <td class="fw-bold">${c.CategoryName}</td>
+            <td class="text-muted small">${c.Description || '-'}</td> <td class="text-center">
+              <button class="btn btn-sm btn-outline-primary action-btn me-1" data-perm="Categories:edit" onclick="openEditModal('${c.CategoryID}')" title="แก้ไข"> <i class="bi bi-pencil-square"></i>
+              </button>
+              <button class="btn btn-sm btn-outline-danger action-btn" data-perm="Categories:delete" onclick="confirmDelete('${c.CategoryID}', '${c.CategoryName}')" title="ลบ"> <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = html;
+      applyRoleBasedMenu();
+    }
+
+    function openCreateModal() {
+      document.getElementById('categoryForm').reset();
+      document.getElementById('categoryId').value = '';
+      document.getElementById('categoryModalLabel').textContent = 'เพิ่มหมวดหมู่';
+      categoryModal.show();
+    }
+
+    function openEditModal(id) {
+      const cat = allCategories.find(c => String(c.CategoryID) === String(id));
+      if (!cat) return;
+
+      document.getElementById('categoryForm').reset();
+      document.getElementById('categoryId').value = cat.CategoryID;
+      document.getElementById('categoryName').value = cat.CategoryName;
+      document.getElementById('description').value = cat.Description || '';
+      
+      document.getElementById('categoryModalLabel').textContent = 'แก้ไขหมวดหมู่';
+      categoryModal.show();
+    }
+
+    async function handleSaveCategory() {
+      const id = document.getElementById('categoryId').value;
+      const data = {
+        categoryName: document.getElementById('categoryName').value.trim(),
+        description: document.getElementById('description').value.trim()
+      };
+
+      if (!data.categoryName) {
+        alert('กรุณากรอกชื่อหมวดหมู่');
+        return;
+      }
+
+      const btnText = document.getElementById('saveBtnText');
+      const btnSpinner = document.getElementById('saveBtnSpinner');
+      const saveBtn = document.getElementById('saveBtn');
+
+      saveBtn.disabled = true;
+      btnText.classList.add('d-none');
+      btnSpinner.classList.remove('d-none');
+
+      try {
+        let result;
+        if (id) {
+          result = await serverCall('updateCategory', getClientToken(), id, data);
+        } else {
+          result = await serverCall('createCategory', getClientToken(), data);
+        }
+
+        if (result.success) {
+          showToast(result.message, 'success');
+          categoryModal.hide();
+          loadCategories();
+        } else {
+          alert('ข้อผิดพลาด: ' + result.message);
+        }
+      } catch (error) {
+        alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      } finally {
+        saveBtn.disabled = false;
+        btnText.classList.remove('d-none');
+        btnSpinner.classList.add('d-none');
+      }
+    }
+
+    async function confirmDelete(id, name) {
+      if (!confirm(`คุณต้องการลบหมวดหมู่"${name}" ใช่หรือไม่?\n\nหมายเหตุ: จะลบได้ก็ต่อเมื่อไม่มีสินค้าที่อยู่ในหมวดหมู่นี้แล้วเท่านั้น`)) return;
+
+      try {
+        const result = await serverCall('deleteCategory', getClientToken(), id);
+        if (result.success) {
+          showToast(result.message, 'success');
+          loadCategories();
+        } else {
+          alert('ไม่สามารถลบได้: ' + result.message);
+        }
+      } catch (error) {
+        alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      }
+    }
+  </script>
+</body>
+</html>
